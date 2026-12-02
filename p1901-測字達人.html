@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodingPass P1901 測字達人｜互動式動畫教學</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .code-font {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    .bar-fill {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+    .array-card {
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .code-line {
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-indigo-500 text-white font-mono font-bold text-sm tracking-wider">
+          P1901
+        </span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">測字達人｜結構化資料與演算法互動動畫</h1>
+          <p class="text-xs text-slate-400">貝氏機率推論 × C 標準函式庫 bsearch × 完整執行流程視覺化</p>
+        </div>
+      </div>
+
+      <!-- Module Switcher Tabs -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700" aria-label="教學單元切換">
+        <button id="tab-btn-1" onclick="switchTab(1)" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white shadow">
+          1. 貝氏定理
+        </button>
+        <button id="tab-btn-2" onclick="switchTab(2)" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60">
+          2. bsearch 詳解
+        </button>
+        <button id="tab-btn-3" onclick="switchTab(3)" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60">
+          3. 完整解題模擬
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =========================================================
+         MODULE 1: 貝氏定理 (Bayes' Theorem)
+    ========================================================== -->
+    <section id="module-1" class="space-y-6">
+      <!-- Intro Banner + Voice Toggle -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+            單元一：核心數學直覺
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900">貝氏定理：用「挑出的單字」反推客人個性</h2>
+          <p class="text-slate-600 text-base leading-relaxed">
+            令狐居士算命的秘密不是通靈，而是結合<strong>「世界原本樂觀/悲觀的比例（事前機率）」</strong>與<strong>「該個性有多愛挑這個字（條件機率）」</strong>。
+          </p>
+        </div>
+        <button onclick="toggleSpeech(1)" id="speech-btn-1" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+          <span id="speech-icon-1">🔊</span>
+          <span id="speech-text-1">語音導覽本頁</span>
+        </button>
+      </div>
+
+      <!-- Interactive Simulator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Controls (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+          <h3 class="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3">🎛️ 調整參數模擬算命情境</h3>
+
+          <!-- Prior Probability Slider -->
+          <div class="space-y-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            <div class="flex justify-between items-center">
+              <label for="p1-slider" class="text-sm font-bold text-slate-700">1. 天性樂觀者基礎機率 ($p_1$)</label>
+              <span id="p1-display" class="font-mono font-bold text-indigo-600 text-base bg-indigo-50 px-2.5 py-0.5 rounded-md">0.50</span>
+            </div>
+            <input id="p1-slider" type="range" min="0" max="1" step="0.05" value="0.50" oninput="updateBayes()" class="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 rounded-lg" />
+            <div class="flex justify-between text-xs text-slate-500 pt-1">
+              <span>樂觀派 $p_1 = <strong id="p1-sub" class="text-emerald-600">0.50</strong>$</span>
+              <span>悲觀派 $p_2 = 1 - p_1 = <strong id="p2-sub" class="text-amber-600">0.50</strong>$</span>
+            </div>
+          </div>
+
+          <!-- Word Selection -->
+          <div class="space-y-3">
+            <span class="block text-sm font-bold text-slate-700">2. 客人從字庫挑出哪一個字？</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="selectBayesWord('happy')" id="word-btn-happy" class="bayes-word-btn p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition">
+                <div class="font-mono font-bold text-base text-slate-900">"happy"</div>
+                <div class="text-xs text-slate-600 mt-0.5">樂觀 0.6｜悲觀 0.2</div>
+              </button>
+              <button onclick="selectBayesWord('hot')" id="word-btn-hot" class="bayes-word-btn p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white text-left transition">
+                <div class="font-mono font-bold text-base text-slate-900">"hot"</div>
+                <div class="text-xs text-slate-600 mt-0.5">樂觀 0.2｜悲觀 0.6</div>
+              </button>
+              <button onclick="selectBayesWord('cold')" id="word-btn-cold" class="bayes-word-btn p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white text-left transition">
+                <div class="font-mono font-bold text-base text-slate-900">"cold"</div>
+                <div class="text-xs text-slate-600 mt-0.5">樂觀 0.2｜悲觀 0.2</div>
+              </button>
+              <button onclick="selectBayesWord('custom')" id="word-btn-custom" class="bayes-word-btn p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white text-left transition">
+                <div class="font-bold text-sm text-indigo-700">⚙️ 自訂條件機率</div>
+                <div class="text-xs text-slate-500 mt-0.5">手動微調 prob1 / prob2</div>
+              </button>
+            </div>
+
+            <!-- Custom Prob Sliders (Visible when 'custom' selected) -->
+            <div id="custom-prob-box" class="hidden bg-indigo-50/50 border border-indigo-100 rounded-xl p-3.5 space-y-3 mt-2">
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-emerald-700 mb-1">
+                  <span>樂觀者挑中此字機率 (prob1)</span>
+                  <span id="custom-prob1-val" class="font-mono">0.40</span>
+                </div>
+                <input id="custom-prob1" type="range" min="0" max="1" step="0.05" value="0.40" oninput="updateBayes()" class="w-full accent-emerald-600 cursor-pointer h-1.5" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold text-amber-700 mb-1">
+                  <span>悲觀者挑中此字機率 (prob2)</span>
+                  <span id="custom-prob2-val" class="font-mono">0.30</span>
+                </div>
+                <input id="custom-prob2" type="range" min="0" max="1" step="0.05" value="0.30" oninput="updateBayes()" class="w-full accent-amber-600 cursor-pointer h-1.5" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Insight Box -->
+          <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-xl text-sm text-amber-950 space-y-1">
+            <div class="font-bold flex items-center gap-1.5">💡 寫程式時的關鍵偷吃步</div>
+            <p class="leading-relaxed text-amber-900">
+              完整貝氏公式的分母「所有人挑中該字的總機率 $P(W)$」在兩邊<strong>完全相同</strong>！既然只需比大小，程式直接比分子 <strong><code>pa = p1 * prob1</code></strong> 與 <strong><code>pb = p2 * prob2</code></strong> 就夠了。
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Visual Animation & Formula (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between space-y-6">
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 class="text-lg font-bold text-slate-800">📊 雙路徑機率面積與算式拆解</h3>
+              <span id="bayes-verdict-badge" class="px-3.5 py-1.5 rounded-full font-mono font-bold text-sm bg-emerald-100 text-emerald-800 border border-emerald-300">
+                輸出結果：optimism
+              </span>
+            </div>
+
+            <!-- Visual Comparison Bars -->
+            <div class="space-y-4">
+              <!-- Optimism Bar -->
+              <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 space-y-2">
+                <div class="flex justify-between items-baseline">
+                  <span class="font-bold text-emerald-900 text-base">路徑 A：天性樂觀且挑中此字 (<code class="font-mono text-sm">pa</code>)</span>
+                  <span id="pa-calc-text" class="font-mono text-sm font-bold text-emerald-700">0.50 × 0.60 = 0.3000</span>
+                </div>
+                <div class="w-full bg-emerald-100 rounded-full h-7 overflow-hidden p-1">
+                  <div id="pa-bar" class="bar-fill bg-emerald-500 h-full rounded-full flex items-center justify-end pr-2.5 text-white font-mono text-xs font-bold" style="width: 75%;">
+                    <span id="pa-pct">75.0%</span>
+                  </div>
+                </div>
+                <div class="text-xs text-emerald-800 flex justify-between">
+                  <span>完整事後機率：$P(\text{樂觀} \mid W) = \frac{p_1 \times \text{prob}_1}{P(W)}$</span>
+                  <span id="pa-posterior" class="font-mono font-semibold">0.3000 / 0.4000 = 75.0%</span>
+                </div>
+              </div>
+
+              <!-- Pessimism Bar -->
+              <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-4 space-y-2">
+                <div class="flex justify-between items-baseline">
+                  <span class="font-bold text-amber-900 text-base">路徑 B：天性悲觀且挑中此字 (<code class="font-mono text-sm">pb</code>)</span>
+                  <span id="pb-calc-text" class="font-mono text-sm font-bold text-amber-700">0.50 × 0.20 = 0.1000</span>
+                </div>
+                <div class="w-full bg-amber-100 rounded-full h-7 overflow-hidden p-1">
+                  <div id="pb-bar" class="bar-fill bg-amber-500 h-full rounded-full flex items-center justify-end pr-2.5 text-white font-mono text-xs font-bold" style="width: 25%;">
+                    <span id="pb-pct">25.0%</span>
+                  </div>
+                </div>
+                <div class="text-xs text-amber-800 flex justify-between">
+                  <span>完整事後機率：$P(\text{悲觀} \mid W) = \frac{p_2 \times \text{prob}_2}{P(W)}$</span>
+                  <span id="pb-posterior" class="font-mono font-semibold">0.1000 / 0.4000 = 25.0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Side-by-side Formula Cancellation Visual -->
+          <div class="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 space-y-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">數學公式與程式碼對應（共同分母約分動畫）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-11 items-center gap-2 text-center font-mono text-sm">
+              <div class="sm:col-span-5 bg-slate-800 p-3 rounded-lg border border-slate-700">
+                <div class="text-emerald-400 font-bold" id="formula-num-a">0.50 × 0.60 = 0.300</div>
+                <div class="border-t border-slate-600 my-1.5"></div>
+                <div class="text-slate-400 line-through decoration-rose-400 decoration-2" id="formula-den-a">P(W) = 0.400</div>
+              </div>
+              <div class="sm:col-span-1 text-xl font-bold text-indigo-400" id="formula-operator">&gt;</div>
+              <div class="sm:col-span-5 bg-slate-800 p-3 rounded-lg border border-slate-700">
+                <div class="text-amber-400 font-bold" id="formula-num-b">0.50 × 0.20 = 0.100</div>
+                <div class="border-t border-slate-600 my-1.5"></div>
+                <div class="text-slate-400 line-through decoration-rose-400 decoration-2" id="formula-den-b">P(W) = 0.400</div>
+              </div>
+            </div>
+            <p id="bayes-explanation-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed pt-1">
+              因為 <span class="text-emerald-400 font-mono font-bold">pa (0.3000)</span> 大於 <span class="text-amber-400 font-mono font-bold">pb (0.1000)</span>，程式判定為 <strong class="text-white">optimism</strong>。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODULE 2: bsearch 二分搜尋法 (用法、參數與觀念)
+    ========================================================== -->
+    <section id="module-2" class="hidden space-y-6">
+      <!-- Intro Banner -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+            單元二：C 標準函式庫搜尋利器
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900">bsearch 二分搜尋法：用法、5 大參數與核心觀念</h2>
+          <p class="text-slate-600 text-base leading-relaxed">
+            字庫最多有 $10,000$ 個單字，若每次查詢都從頭找會太慢。先用 <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">qsort</code> 排好序，再用 <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">bsearch</code> 每次切一半，最多只要 <strong>14 步</strong>就能找到！
+          </p>
+        </div>
+        <button onclick="toggleSpeech(2)" id="speech-btn-2" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+          <span id="speech-icon-2">🔊</span>
+          <span id="speech-text-2">語音導覽本頁</span>
+        </button>
+      </div>
+
+      <!-- Part A: Interactive Parameter Inspector -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="text-lg font-bold text-slate-800">🔍 點擊下方 5 個參數，查看它們在 P1901 中的角色</h3>
+          <span class="text-xs text-slate-500">標頭檔：<code class="font-mono text-slate-700">&lt;cstdlib&gt;</code> 或 <code class="font-mono text-slate-700">&lt;bits/stdc++.h&gt;</code></span>
+        </div>
+
+        <!-- Interactive Code Call Signature -->
+        <div class="bg-slate-900 text-slate-100 p-4 sm:p-5 rounded-xl font-mono text-sm sm:text-base overflow-x-auto leading-loose">
+          <span class="text-sky-300">WORDPROB*</span> p = (<span class="text-sky-300">WORDPROB*</span>) <span class="text-amber-300 font-bold">bsearch</span>(
+          <button onclick="inspectParam(0)" id="param-chip-0" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold ring-2 ring-indigo-300 transition">&amp;q</button>,
+          <button onclick="inspectParam(1)" id="param-chip-1" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold border border-slate-600 transition">sample</button>,
+          <button onclick="inspectParam(2)" id="param-chip-2" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold border border-slate-600 transition">n</button>,
+          <button onclick="inspectParam(3)" id="param-chip-3" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold border border-slate-600 transition">sizeof(WORDPROB)</button>,
+          <button onclick="inspectParam(4)" id="param-chip-4" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-purple-300 font-bold border border-slate-600 transition">cmp</button>
+          );
+        </div>
+
+        <!-- Parameter Detail Card -->
+        <div id="param-detail-card" class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-4 space-y-1">
+            <span id="param-badge" class="inline-block text-xs font-bold uppercase px-2.5 py-0.5 rounded bg-indigo-600 text-white">第 1 個參數：key</span>
+            <h4 id="param-title" class="text-xl font-bold text-slate-900 font-mono">&amp;q（目標鍵值位址）</h4>
+            <p id="param-sig" class="text-xs font-mono text-slate-600">型態：const void* key</p>
+          </div>
+          <div class="md:col-span-8 text-sm sm:text-base text-slate-700 leading-relaxed space-y-2" id="param-desc">
+            <p><strong>作用：</strong>告訴 <code class="font-mono text-indigo-700">bsearch</code>「你要找誰」，而且必須傳入<strong>記憶體位址（指標）</strong>。</p>
+            <p class="bg-white/80 p-3 rounded-lg border border-indigo-100 text-sm">
+              <strong>💡 為什麼要宣告一個假結構 <code>WORDPROB q;</code>？</strong><br/>
+              因為陣列裡裝的是 <code>WORDPROB</code> 結構，<code>bsearch</code> 規定「搜尋目標」與「陣列元素」必須型態一致才能交給 <code>cmp</code> 比較！所以我們只填好 <code>q.word</code>（兩個機率空著不管），再把 <code>&amp;q</code> 傳進去當作搜尋鑰匙。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part B: Step-by-Step Binary Search Array Animation -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">🎬 互動動畫：親眼看 <code class="font-mono text-indigo-600">bsearch</code> 如何切半搜尋</h3>
+            <p class="text-sm text-slate-500 mt-0.5">注意：陣列必須<strong>事先由 A → Z 排序完成</strong>，二分搜尋才能運作！</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label for="bs-target-select" class="text-sm font-bold text-slate-700">搜尋單字：</label>
+            <select id="bs-target-select" onchange="resetBinarySearch()" class="font-mono text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="happy" selected>"happy" (存在於 index 3)</option>
+              <option value="apple">"apple" (存在於 index 0)</option>
+              <option value="rain">"rain" (存在於 index 5)</option>
+              <option value="cold">"cold" (存在於 index 1)</option>
+              <option value="zebra">"zebra" (不存在，回傳 NULL)</option>
+            </select>
+
+            <button onclick="stepBinarySearch()" id="bs-step-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+              下一步 (Step)
+            </button>
+            <button onclick="autoPlayBinarySearch()" id="bs-auto-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+              ▶ 自動播放
+            </button>
+            <button onclick="resetBinarySearch()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition">
+              重置
+            </button>
+          </div>
+        </div>
+
+        <!-- Array Boxes Visualization -->
+        <div class="py-4">
+          <div id="bs-array-container" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Step Narration & Efficiency Comparison -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-8 bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 flex flex-col justify-center space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">目前執行狀態</span>
+              <span id="bs-step-counter" class="font-mono text-xs bg-slate-800 px-2.5 py-1 rounded text-slate-300">準備就緒（第 0 步）</span>
+            </div>
+            <p id="bs-status-msg" class="text-sm sm:text-base leading-relaxed text-slate-200">
+              點擊 <strong>「下一步 (Step)」</strong> 或 <strong>「自動播放」</strong>，觀察 <code class="font-mono text-amber-300">low</code>、<code class="font-mono text-indigo-300">mid</code>、<code class="font-mono text-rose-300">high</code> 如何縮小搜尋範圍。
+            </p>
+          </div>
+
+          <div class="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">⚡ 搜尋效率對比 ($n = 10,000$ 時)</div>
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-600">從頭找 (for 迴圈)：</span>
+              <span class="font-mono font-bold text-rose-600">最多 10,000 次</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-600">二分搜尋 (bsearch)：</span>
+              <span class="font-mono font-bold text-emerald-600">最多 14 次</span>
+            </div>
+            <p class="text-xs text-slate-500 pt-1">每次比對直接砍掉一半不可能的資料，時間複雜度僅 $O(\log n)$。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODULE 3: P1901 測字達人完整解題模擬
+    ========================================================== -->
+    <section id="module-3" class="hidden space-y-6">
+      <!-- Intro Banner -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+            單元三：端到端程式碼追蹤
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900">P1901 測字達人：完整程式碼逐步執行模擬</h2>
+          <p class="text-slate-600 text-base leading-relaxed">
+            對照左側 C++ 程式碼與右側記憶體變化，完整走一遍範例測資從<strong>「讀入字庫 $\rightarrow$ qsort 排序 $\rightarrow$ bsearch 查詢與貝氏判斷」</strong>的全過程。
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleSpeech(3)" id="speech-btn-3" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+            <span id="speech-icon-3">🔊</span>
+            <span id="speech-text-3">語音導覽</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Playback Controller Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="prevWalkStep()" id="wt-prev-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 disabled:opacity-40 text-slate-700 text-sm font-semibold transition">
+            ← 上一步
+          </button>
+          <button onclick="nextWalkStep()" id="wt-next-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-sm font-semibold shadow-sm transition">
+            下一步 →
+          </button>
+          <button onclick="toggleAutoWalk()" id="wt-auto-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            ▶ 自動演示全流程
+          </button>
+          <button onclick="resetWalkStep()" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 text-sm font-medium transition">
+            重頭開始
+          </button>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="wt-progress-badge" class="font-mono text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg border border-indigo-200">
+            步驟 1 / 7
+          </span>
+        </div>
+      </div>
+
+      <!-- Split Screen: Code Left, Memory & Console Right -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Code Panel (6 cols) -->
+        <div class="lg:col-span-6 bg-slate-900 text-slate-100 rounded-2xl shadow-sm border border-slate-800 overflow-hidden">
+          <div class="bg-slate-800/90 px-4 py-2.5 border-b border-slate-700 flex items-center justify-between">
+            <span class="font-mono text-xs text-slate-300 font-semibold">P1901_solution.cpp</span>
+            <span class="text-xs text-slate-400">高亮行＝目前執行位置</span>
+          </div>
+          <div id="code-container" class="p-3 sm:p-4 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto select-text">
+            <!-- Code lines injected by JS -->
+          </div>
+        </div>
+
+        <!-- Right Execution State Panel (6 cols) -->
+        <div class="lg:col-span-6 space-y-5">
+          <!-- Step Explanation Callout -->
+          <div class="bg-indigo-50 border-l-4 border-indigo-600 rounded-r-2xl p-5 shadow-sm space-y-1.5">
+            <div id="wt-stage-label" class="text-xs font-bold uppercase tracking-wider text-indigo-600">階段一：讀取基礎機率與字庫</div>
+            <h3 id="wt-step-title" class="text-lg font-bold text-slate-900">1. 讀入樂觀基礎機率 p1 與計算 p2</h3>
+            <p id="wt-step-desc" class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              讀入 <code>p1 = 0.5</code>，並由 <code>p2 = 1 - p1</code> 算出悲觀者基礎機率也是 <code>0.5</code>。
+            </p>
+          </div>
+
+          <!-- Memory State Card -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h4 class="font-bold text-slate-800 text-base">🧠 記憶體狀態檢視</h4>
+              <div class="flex gap-2 font-mono text-xs">
+                <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-bold">p1 = <span id="mem-p1">0.5</span></span>
+                <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-bold">p2 = <span id="mem-p2">0.5</span></span>
+              </div>
+            </div>
+
+            <!-- sample[] array table -->
+            <div>
+              <div class="text-xs font-semibold text-slate-500 mb-2 flex justify-between">
+                <span>結構陣列 <code class="font-mono text-slate-700">WORDPROB sample[3]</code></span>
+                <span id="mem-sort-status" class="text-amber-600 font-bold">尚未排序</span>
+              </div>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 font-mono">
+                      <th class="py-2 px-3">Index</th>
+                      <th class="py-2 px-3">word</th>
+                      <th class="py-2 px-3">prob1 (樂觀)</th>
+                      <th class="py-2 px-3">prob2 (悲觀)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mem-sample-tbody" class="divide-y divide-slate-100 font-mono">
+                    <!-- Rows rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Active Query & Calculation Box -->
+            <div id="mem-query-box" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-sm space-y-1.5">
+              <div class="text-xs font-bold text-slate-500">目前查詢提問 (<code class="font-mono">WORDPROB q</code>)</div>
+              <div id="mem-query-content" class="text-slate-600">尚未進入提問查詢迴圈。</div>
+            </div>
+          </div>
+
+          <!-- Console Output Card -->
+          <div class="bg-slate-900 text-slate-100 rounded-2xl p-5 shadow-sm border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">🖥️ 程式標準輸出 (Console Output)</span>
+              <span class="text-xs font-mono text-slate-400">stdout</span>
+            </div>
+            <div id="wt-console-output" class="font-mono text-sm sm:text-base bg-slate-950/90 rounded-xl p-3.5 min-h-[84px] border border-slate-800 text-emerald-300 space-y-1">
+              <span class="text-slate-600 italic">// 等待程式輸出結果...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+      <span>CodingPass 結構化資料題庫教學｜P1901 測字達人</span>
+      <span>提示：可搭配鍵盤左右方向鍵切換第 3 單元的解題步驟</span>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       INTERACTIVE JAVASCRIPT LOGIC
+  ========================================================== -->
+  <script>
+    /* -----------------------------------------------------------
+       0. TAB SWITCHING & OPTIONAL VOICE NARRATION (Web Speech API)
+    ------------------------------------------------------------ */
+    let currentTab = 1;
+    let activeSpeechTab = null;
+
+    const speechScripts = {
+      1: "單元一，貝氏定理。令狐居士算命的秘密，是把世界原本樂觀或悲觀的基礎機率 p1 和 p2，分別乘上這兩種人挑中某個單字的條件機率。因為完整貝氏公式的分母完全相同，寫程式比大小時，分母可以直接約掉，只要比較 pa 等於 p1 乘 prob1，和 pb 等於 p2 乘 prob2 誰比較大就可以了。",
+      2: "單元二，bsearch 二分搜尋法。當字庫有一萬個單字時，先用 qsort 按照字母順序排好，再用 bsearch 每次從正中間切一半比對，最多只要 14 步就能找到目標。使用時要傳入五個參數，特別注意第一個參數要傳入目標結構的記憶體位址，所以我們宣告一個暫時的結構 q，只填入單字名稱就能進行比對。",
+      3: "單元三，P1901 測字達人完整解題模擬。程式分為三個階段：第一階段讀入 p1 與字庫陣列；第二階段呼叫 qsort 將單字由小到大排序，變成 cold、happy、hot；第三階段逐一讀取客人的提問單字，透過 bsearch 快速找出對應機率，計算 pa 與 pb 後輸出最終判斷結果。"
+    };
+
+    function switchTab(tabIndex) {
+      currentTab = tabIndex;
+      stopSpeech();
+      stopAutoBS();
+      stopAutoWalk();
+
+      for (let i = 1; i <= 3; i++) {
+        const section = document.getElementById(`module-${i}`);
+        const btn = document.getElementById(`tab-btn-${i}`);
+        if (i === tabIndex) {
+          section.classList.remove('hidden');
+          btn.className = 'tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white shadow';
+        } else {
+          section.classList.add('hidden');
+          btn.className = 'tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700/60';
+        }
+      }
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (activeSpeechTab !== null) {
+        const icon = document.getElementById(`speech-icon-${activeSpeechTab}`);
+        const text = document.getElementById(`speech-text-${activeSpeechTab}`);
+        if (icon) icon.textContent = '🔊';
+        if (text) text.textContent = activeSpeechTab === 3 ? '語音導覽' : '語音導覽本頁';
+        activeSpeechTab = null;
+      }
+    }
+
+    function toggleSpeech(tabIndex) {
+      if (!('speechSynthesis' in window)) {
+        return;
+      }
+      if (activeSpeechTab === tabIndex) {
+        stopSpeech();
+        return;
+      }
+      stopSpeech();
+      activeSpeechTab = tabIndex;
+      const icon = document.getElementById(`speech-icon-${tabIndex}`);
+      const text = document.getElementById(`speech-text-${tabIndex}`);
+      icon.textContent = '⏹️';
+      text.textContent = '停止語音';
+
+      const utter = new SpeechSynthesisUtterance(speechScripts[tabIndex]);
+      utter.lang = 'zh-TW';
+      utter.rate = 1.02;
+      utter.onend = () => stopSpeech();
+      utter.onerror = () => stopSpeech();
+      window.speechSynthesis.speak(utter);
+    }
+
+    /* -----------------------------------------------------------
+       1. MODULE 1: BAYES' THEOREM SIMULATOR
+    ------------------------------------------------------------ */
+    const bayesWords = {
+      happy: { prob1: 0.6, prob2: 0.2 },
+      hot:   { prob1: 0.2, prob2: 0.6 },
+      cold:  { prob1: 0.2, prob2: 0.2 },
+      custom:{ prob1: 0.4, prob2: 0.3 }
+    };
+    let selectedBayesWord = 'happy';
+
+    function selectBayesWord(word) {
+      selectedBayesWord = word;
+      document.querySelectorAll('.bayes-word-btn').forEach(btn => {
+        btn.className = 'bayes-word-btn p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white text-left transition';
+      });
+      const activeBtn = document.getElementById(`word-btn-${word}`);
+      activeBtn.className = 'bayes-word-btn p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition';
+
+      const customBox = document.getElementById('custom-prob-box');
+      if (word === 'custom') {
+        customBox.classList.remove('hidden');
+      } else {
+        customBox.classList.add('hidden');
+      }
+      updateBayes();
+    }
+
+    function updateBayes() {
+      const p1 = parseFloat(document.getElementById('p1-slider').value);
+      const p2 = parseFloat((1 - p1).toFixed(2));
+
+      document.getElementById('p1-display').textContent = p1.toFixed(2);
+      document.getElementById('p1-sub').textContent = p1.toFixed(2);
+      document.getElementById('p2-sub').textContent = p2.toFixed(2);
+
+      let prob1, prob2;
+      if (selectedBayesWord === 'custom') {
+        prob1 = parseFloat(document.getElementById('custom-prob1').value);
+        prob2 = parseFloat(document.getElementById('custom-prob2').value);
+        document.getElementById('custom-prob1-val').textContent = prob1.toFixed(2);
+        document.getElementById('custom-prob2-val').textContent = prob2.toFixed(2);
+      } else {
+        prob1 = bayesWords[selectedBayesWord].prob1;
+        prob2 = bayesWords[selectedBayesWord].prob2;
+      }
+
+      const pa = p1 * prob1;
+      const pb = p2 * prob2;
+      const totalP = pa + pb;
+
+      const postA = totalP > 0 ? (pa / totalP) * 100 : 50;
+      const postB = totalP > 0 ? (pb / totalP) * 100 : 50;
+
+      document.getElementById('pa-calc-text').textContent = `${p1.toFixed(2)} × ${prob1.toFixed(2)} = ${pa.toFixed(4)}`;
+      document.getElementById('pb-calc-text').textContent = `${p2.toFixed(2)} × ${prob2.toFixed(2)} = ${pb.toFixed(4)}`;
+
+      document.getElementById('pa-bar').style.width = `${Math.max(postA, 8)}%`;
+      document.getElementById('pb-bar').style.width = `${Math.max(postB, 8)}%`;
+      document.getElementById('pa-pct').textContent = `${postA.toFixed(1)}%`;
+      document.getElementById('pb-pct').textContent = `${postB.toFixed(1)}%`;
+
+      document.getElementById('pa-posterior').textContent = totalP > 0
+        ? `${pa.toFixed(4)} / ${totalP.toFixed(4)} = ${postA.toFixed(1)}%`
+        : `0 / 0 (無有效樣本)`;
+      document.getElementById('pb-posterior').textContent = totalP > 0
+        ? `${pb.toFixed(4)} / ${totalP.toFixed(4)} = ${postB.toFixed(1)}%`
+        : `0 / 0 (無有效樣本)`;
+
+      // Formula cancellation update
+      document.getElementById('formula-num-a').textContent = `${p1.toFixed(2)} × ${prob1.toFixed(2)} = ${pa.toFixed(3)}`;
+      document.getElementById('formula-num-b').textContent = `${p2.toFixed(2)} × ${prob2.toFixed(2)} = ${pb.toFixed(3)}`;
+      document.getElementById('formula-den-a').textContent = `P(W) = ${totalP.toFixed(3)}`;
+      document.getElementById('formula-den-b').textContent = `P(W) = ${totalP.toFixed(3)}`;
+
+      const badge = document.getElementById('bayes-verdict-badge');
+      const op = document.getElementById('formula-operator');
+      const exp = document.getElementById('bayes-explanation-text');
+      const eps = 1e-9;
+
+      if (Math.abs(pa - pb) < eps) {
+        badge.textContent = '輸出結果：no way to judge';
+        badge.className = 'px-3.5 py-1.5 rounded-full font-mono font-bold text-sm bg-slate-200 text-slate-800 border border-slate-400';
+        op.textContent = '=';
+        exp.innerHTML = `因為 <span class="text-emerald-400 font-mono font-bold">pa (${pa.toFixed(4)})</span> 與 <span class="text-amber-400 font-mono font-bold">pb (${pb.toFixed(4)})</span> 完全相等，無法判斷個性，輸出 <strong class="text-white">no way to judge</strong>。`;
+      } else if (pa > pb) {
+        badge.textContent = '輸出結果：optimism';
+        badge.className = 'px-3.5 py-1.5 rounded-full font-mono font-bold text-sm bg-emerald-100 text-emerald-800 border border-emerald-300';
+        op.textContent = '>';
+        exp.innerHTML = `因為 <span class="text-emerald-400 font-mono font-bold">pa (${pa.toFixed(4)})</span> 大於 <span class="text-amber-400 font-mono font-bold">pb (${pb.toFixed(4)})</span>，程式判定為 <strong class="text-white">optimism</strong>。`;
+      } else {
+        badge.textContent = '輸出結果：pessimism';
+        badge.className = 'px-3.5 py-1.5 rounded-full font-mono font-bold text-sm bg-amber-100 text-amber-800 border border-amber-300';
+        op.textContent = '<';
+        exp.innerHTML = `因為 <span class="text-amber-400 font-mono font-bold">pb (${pb.toFixed(4)})</span> 大於 <span class="text-emerald-400 font-mono font-bold">pa (${pa.toFixed(4)})</span>，程式判定為 <strong class="text-white">pessimism</strong>。`;
+      }
+    }
+
+    /* -----------------------------------------------------------
+       2. MODULE 2: bsearch PARAMETER INSPECTOR & ANIMATION
+    ------------------------------------------------------------ */
+    const paramDetails = [
+      {
+        badge: '第 1 個參數：key',
+        title: '&q（目標鍵值位址）',
+        sig: '型態：const void* key',
+        desc: `<p><strong>作用：</strong>告訴 <code class="font-mono text-indigo-700">bsearch</code>「你要找誰」，而且必須傳入<strong>記憶體位址（指標）</strong>。</p>
+               <p class="bg-white/80 p-3 rounded-lg border border-indigo-100 text-sm">
+                 <strong>💡 為什麼要宣告一個假結構 <code>WORDPROB q;</code>？</strong><br/>
+                 因為陣列裡裝的是 <code>WORDPROB</code> 結構，<code>bsearch</code> 規定「搜尋目標」與「陣列元素」必須型態一致才能交給 <code>cmp</code> 比較！所以我們只填好 <code>q.word</code>（兩個機率空著不管），再把 <code>&amp;q</code> 傳進去當作搜尋鑰匙。
+               </p>`
+      },
+      {
+        badge: '第 2 個參數：base',
+        title: 'sample（已排序陣列起點）',
+        sig: '型態：const void* base',
+        desc: `<p><strong>作用：</strong>指向「已經排好序」的資料陣列開頭位址（在 C/C++ 中，陣列名稱 <code class="font-mono text-emerald-700">sample</code> 就代表第 0 格的位址）。</p>
+               <p class="bg-white/80 p-3 rounded-lg border border-indigo-100 text-sm">
+                 <strong>⚠️ 重要前提：</strong>呼叫 <code>bsearch</code> 之前，<code>sample</code> 陣列<strong>必須已經用相同的比較規則排好序</strong>（本題先呼叫了 <code>qsort</code>），否則二分搜尋會走錯方向！
+               </p>`
+      },
+      {
+        badge: '第 3 個參數：nmemb',
+        title: 'n（陣列元素總筆數）',
+        sig: '型態：size_t nmemb',
+        desc: `<p><strong>作用：</strong>告訴 <code class="font-mono text-amber-700">bsearch</code> 陣列裡面總共有幾筆有效資料（本題字庫共有 <code class="font-mono">n</code> 個單字）。</p>
+               <p class="bg-white/80 p-3 rounded-lg border border-indigo-100 text-sm">
+                 <strong>範圍設定：</strong>搜尋的初始區間會設定為 <code>index 0</code> 到 <code>index n - 1</code>。雖然全域陣列開了 <code>sample[10000]</code>，但這裡只傳入實際讀進來的筆數 <code>n</code>。
+               </p>`
+      },
+      {
+        badge: '第 4 個參數：size',
+        title: 'sizeof(WORDPROB)（單一元素大小）',
+        sig: '型態：size_t size',
+        desc: `<p><strong>作用：</strong>因為 <code class="font-mono">bsearch</code> 接收的是無型別指標 <code class="font-mono">void*</code>，它不知道一格結構佔了多少 bytes，所以必須告訴它每筆資料的記憶體大小。</p>
+               <p class="bg-white/80 p-3 rounded-lg border border-indigo-100 text-sm">
+                 <strong>記憶體跳躍：</strong>有了 <code>sizeof(WORDPROB)</code>，函式才能精準跳到正中間的元素位址 <code>base + mid * size</code> 進行比對。
+               </p>`
+      },
+      {
+        badge: '第 5 個參數：compar',
+        title: 'cmp（自訂比較函式指標）',
+        sig: '型態：int (*compar)(const void*, const void*)',
+        desc: `<p><strong>作用：</strong>告訴 <code class="font-mono text-purple-700">bsearch</code>「兩個結構該怎麼比大小」，本題直接共用寫給 <code class="font-mono">qsort</code> 的 <code class="font-mono">cmp</code> 函式。</p>
+               <p class="bg-white/80 p-3 rounded-lg border border-indigo-100 text-sm">
+                 <strong>回傳值約定（搭配 <code>strcmp</code>）：</strong><br/>
+                 • <strong>回傳 <code>&lt; 0</code></strong>：目標 <code>key</code> 比中間元素小 $\rightarrow$ 往<strong>左半邊</strong>找。<br/>
+                 • <strong>回傳 <code>0</code></strong>：一模一樣！<strong>找到了</strong>，回傳該元素指標。<br/>
+                 • <strong>回傳 <code>&gt; 0</code></strong>：目標 <code>key</code> 比中間元素大 $\rightarrow$ 往<strong>右半邊</strong>找。
+               </p>`
+      }
+    ];
+
+    function inspectParam(idx) {
+      const colors = [
+        'bg-indigo-600 text-white ring-2 ring-indigo-300',
+        'bg-emerald-600 text-white ring-2 ring-emerald-300',
+        'bg-amber-600 text-white ring-2 ring-amber-300',
+        'bg-rose-600 text-white ring-2 ring-rose-300',
+        'bg-purple-600 text-white ring-2 ring-purple-300'
+      ];
+      const textColors = ['text-indigo-300', 'text-emerald-300', 'text-amber-300', 'text-rose-300', 'text-purple-300'];
+
+      for (let i = 0; i < 5; i++) {
+        const chip = document.getElementById(`param-chip-${i}`);
+        if (i === idx) {
+          chip.className = `px-2 py-0.5 rounded font-bold transition ${colors[i]}`;
+        } else {
+          chip.className = `px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 ${textColors[i]} font-bold border border-slate-600 transition`;
+        }
+      }
+
+      const d = paramDetails[idx];
+      document.getElementById('param-badge').textContent = d.badge;
+      document.getElementById('param-title').textContent = d.title;
+      document.getElementById('param-sig').textContent = d.sig;
+      document.getElementById('param-desc').innerHTML = d.desc;
+    }
+
+    // Binary Search Animation State
+    const bsSortedWords = ['apple', 'cold', 'dream', 'happy', 'hot', 'rain', 'sun'];
+    let bsLow = 0;
+    let bsHigh = bsSortedWords.length - 1;
+    let bsMid = null;
+    let bsStepCount = 0;
+    let bsDone = false;
+    let bsFoundIdx = -1;
+    let bsAutoTimer = null;
+
+    function renderBSArray() {
+      const container = document.getElementById('bs-array-container');
+      container.innerHTML = '';
+
+      bsSortedWords.forEach((word, idx) => {
+        const isEliminated = idx < bsLow || idx > bsHigh;
+        const isMid = idx === bsMid;
+        const isFound = idx === bsFoundIdx;
+
+        let cardClass = 'array-card rounded-xl p-3.5 border-2 flex flex-col items-center justify-between min-h-[112px] ';
+        if (isFound) {
+          cardClass += 'bg-emerald-50 border-emerald-500 shadow-md scale-105';
+        } else if (isMid) {
+          cardClass += 'bg-indigo-50 border-indigo-600 shadow-md scale-105';
+        } else if (isEliminated) {
+          cardClass += 'bg-slate-100 border-slate-200 opacity-35';
+        } else {
+          cardClass += 'bg-white border-slate-300';
+        }
+
+        // Pointer tags
+        let tags = [];
+        if (idx === bsLow && !bsDone) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">low</span>');
+        if (idx === bsMid) tags.push('<span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-bold">mid</span>');
+        if (idx === bsHigh && !bsDone) tags.push('<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[11px] font-bold">high</span>');
+        if (isFound) tags.push('<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold">HIT!</span>');
+
+        container.innerHTML += `
+          <div class="${cardClass}">
+            <div class="w-full flex justify-between items-center text-xs font-mono text-slate-400">
+              <span>[${idx}]</span>
+              <div class="flex gap-1">${tags.join('')}</div>
+            </div>
+            <div class="font-mono font-bold text-base sm:text-lg ${isFound ? 'text-emerald-700' : isMid ? 'text-indigo-700' : 'text-slate-800'} my-1">
+              "${word}"
+            </div>
+            <div class="text-[11px] text-slate-400 font-mono">
+              ${isEliminated ? '已排除' : isFound ? '回傳此位址' : isMid ? '正在比對' : '候選範圍'}
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function stopAutoBS() {
+      if (bsAutoTimer) {
+        clearInterval(bsAutoTimer);
+        bsAutoTimer = null;
+      }
+      const btn = document.getElementById('bs-auto-btn');
+      if (btn) btn.textContent = '▶ 自動播放';
+    }
+
+    function resetBinarySearch() {
+      stopAutoBS();
+      bsLow = 0;
+      bsHigh = bsSortedWords.length - 1;
+      bsMid = null;
+      bsStepCount = 0;
+      bsDone = false;
+      bsFoundIdx = -1;
+      document.getElementById('bs-step-counter').textContent = '準備就緒（第 0 步）';
+      document.getElementById('bs-status-msg').innerHTML =
+        '點擊 <strong>「下一步 (Step)」</strong> 或 <strong>「自動播放」</strong>，觀察 <code class="font-mono text-amber-300">low</code>、<code class="font-mono text-indigo-300">mid</code>、<code class="font-mono text-rose-300">high</code> 如何縮小搜尋範圍。';
+      document.getElementById('bs-step-btn').disabled = false;
+      renderBSArray();
+    }
+
+    function stepBinarySearch() {
+      if (bsDone) return;
+      const target = document.getElementById('bs-target-select').value;
+      bsStepCount++;
+      document.getElementById('bs-step-counter').textContent = `第 ${bsStepCount} 次比對`;
+
+      if (bsLow > bsHigh) {
+        bsDone = true;
+        bsMid = null;
+        document.getElementById('bs-step-btn').disabled = true;
+        stopAutoBS();
+        document.getElementById('bs-status-msg').innerHTML =
+          `<span class="text-rose-400 font-bold">搜尋結束（low &gt; high）：</span>字庫中找不到 <code class="font-mono">"${target}"</code>，<code>bsearch</code> 回傳 <code class="font-mono text-rose-300">NULL</code>。`;
+        renderBSArray();
+        return;
+      }
+
+      bsMid = Math.floor((bsLow + bsHigh) / 2);
+      const midWord = bsSortedWords[bsMid];
+      const cmpVal = target.localeCompare(midWord);
+
+      renderBSArray();
+
+      if (cmpVal === 0) {
+        bsDone = true;
+        bsFoundIdx = bsMid;
+        document.getElementById('bs-step-btn').disabled = true;
+        stopAutoBS();
+        document.getElementById('bs-status-msg').innerHTML =
+          `計算 <code class="font-mono text-indigo-300">mid = (${bsLow} + ${bsHigh}) / 2 = ${bsMid}</code> → <code>strcmp("${target}", "${midWord}") == 0</code>！<br/><span class="text-emerald-400 font-bold">🎉 成功命中！</span><code>bsearch</code> 僅花 <strong>${bsStepCount} 步</strong>就回傳 <code>&amp;sample[${bsMid}]</code>。`;
+        renderBSArray();
+      } else if (cmpVal < 0) {
+        const oldHigh = bsHigh;
+        bsHigh = bsMid - 1;
+        document.getElementById('bs-status-msg').innerHTML =
+          `計算 <code class="font-mono text-indigo-300">mid = ${bsMid}</code> (<code>"${midWord}"</code>)。因為 <code>"${target}" &lt; "${midWord}"</code>（<code>strcmp &lt; 0</code>），目標一定在左半邊！<br/>排除右半邊 [${bsMid}..${oldHigh}]，將 <code class="font-mono text-rose-300">high</code> 縮減為 <strong>${bsHigh}</strong>。`;
+      } else {
+        const oldLow = bsLow;
+        bsLow = bsMid + 1;
+        document.getElementById('bs-status-msg').innerHTML =
+          `計算 <code class="font-mono text-indigo-300">mid = ${bsMid}</code> (<code>"${midWord}"</code>)。因為 <code>"${target}" &gt; "${midWord}"</code>（<code>strcmp &gt; 0</code>），目標一定在右半邊！<br/>排除左半邊 [${oldLow}..${bsMid}]，將 <code class="font-mono text-amber-300">low</code> 推進為 <strong>${bsLow}</strong>。`;
+      }
+
+      if (!bsDone && bsLow > bsHigh) {
+        // Next step will confirm not found
+      }
+    }
+
+    function autoPlayBinarySearch() {
+      if (bsAutoTimer) {
+        stopAutoBS();
+        return;
+      }
+      if (bsDone) {
+        resetBinarySearch();
+      }
+      document.getElementById('bs-auto-btn').textContent = '⏸ 暫停播放';
+      stepBinarySearch();
+      bsAutoTimer = setInterval(() => {
+        if (bsDone) {
+          stopAutoBS();
+        } else {
+          stepBinarySearch();
+        }
+      }, 1500);
+    }
+
+    /* -----------------------------------------------------------
+       3. MODULE 3: COMPLETE P1901 WALKTHROUGH
+    ------------------------------------------------------------ */
+    const cppCodeLines = [
+      'struct WORDPROB {',
+      '    char word[21];',
+      '    double prob1, prob2;',
+      '};',
+      'WORDPROB sample[10000];',
+      '',
+      'int cmp(const void *a, const void *b) {',
+      '    return strcmp(((WORDPROB*)a)->word, ((WORDPROB*)b)->word);',
+      '}',
+      '',
+      'int main() {',
+      '    double p1, p2;',
+      '    cin >> p1; p2 = 1 - p1;',
+      '    int n; cin >> n;',
+      '    for (int i = 0; i < n; i++)',
+      '        cin >> sample[i].word >> sample[i].prob1 >> sample[i].prob2;',
+      '    qsort(sample, n, sizeof(WORDPROB), cmp);',
+      '',
+      '    WORDPROB q;',
+      '    while (cin >> q.word) {',
+      '        WORDPROB* p = (WORDPROB*) bsearch(&q, sample, n, sizeof(WORDPROB), cmp);',
+      '        double pa = p->prob1 * p1;',
+      '        double pb = p->prob2 * p2;',
+      '        if (pa > pb) cout << "optimism" << endl;',
+      '        else if (pb > pa) cout << "pessimism" << endl;',
+      '        else cout << "no way to judge" << endl;',
+      '    }',
+      '    return 0;',
+      '}'
+    ];
+
+    const unsortedSample = [
+      { word: 'happy', prob1: 0.6, prob2: 0.2 },
+      { word: 'hot',   prob1: 0.2, prob2: 0.6 },
+      { word: 'cold',  prob1: 0.2, prob2: 0.2 }
+    ];
+
+    const sortedSample = [
+      { word: 'cold',  prob1: 0.2, prob2: 0.2 },
+      { word: 'happy', prob1: 0.6, prob2: 0.2 },
+      { word: 'hot',   prob1: 0.2, prob2: 0.6 }
+    ];
+
+    const walkSteps = [
+      {
+        stage: '階段一：初始化與讀取事前機率',
+        title: '1. 讀入樂觀基礎機率 p1 與計算 p2',
+        desc: '讀取測資第一行 <code>0.5</code> 存入 <code>p1</code>，並用 <code>p2 = 1 - p1</code> 推算出悲觀基礎機率也是 <code>0.5</code>。',
+        activeLines: [12, 13],
+        isSorted: false,
+        sampleData: [],
+        highlightIdx: -1,
+        queryHtml: '尚未讀取字庫與提問。',
+        outputs: []
+      },
+      {
+        stage: '階段一：建立結構陣列字庫',
+        title: '2. 讀入 n = 3 筆單字與機率資料',
+        desc: '依序讀入 <code>happy</code>、<code>hot</code>、<code>cold</code> 三筆資料存入 <code>sample[0..2]</code>。此時陣列順序是亂的（<code>h</code> 開頭排在 <code>c</code> 前面）。',
+        activeLines: [14, 15, 16],
+        isSorted: false,
+        sampleData: unsortedSample,
+        highlightIdx: -1,
+        queryHtml: '字庫建立完成，準備進行排序。',
+        outputs: []
+      },
+      {
+        stage: '階段二：排序以支援二分搜尋',
+        title: '3. 呼叫 qsort 依字典序排列 sample[]',
+        desc: '執行 <code>qsort</code> 並透過 <code>cmp</code> 函式比較字串大小，陣列重新排列為 <strong><code>cold</code> → <code>happy</code> → <code>hot</code></strong>，滿足 <code>bsearch</code> 的前提條件！',
+        activeLines: [7, 8, 17],
+        isSorted: true,
+        sampleData: sortedSample,
+        highlightIdx: -1,
+        queryHtml: '排序完成！現在可以開始接受客人提問了。',
+        outputs: []
+      },
+      {
+        stage: '階段三：處理第 1 筆提問 "happy"',
+        title: '4. 查詢 "happy" → bsearch 命中 index 1',
+        desc: '將 <code>"happy"</code> 填入暫存結構 <code>q.word</code>，呼叫 <code>bsearch</code> 立刻找到 <code>sample[1]</code>。計算 <code>pa = 0.6 × 0.5 = 0.30</code>，<code>pb = 0.2 × 0.5 = 0.10</code>。因為 <code>pa &gt; pb</code>，輸出 <strong>optimism</strong>。',
+        activeLines: [19, 20, 21, 22, 23, 24],
+        isSorted: true,
+        sampleData: sortedSample,
+        highlightIdx: 1,
+        queryHtml: '<span class="font-mono font-bold text-indigo-700">q.word = "happy"</span> → 命中 <code>sample[1]</code><br/><code>pa = 0.30</code> &gt; <code>pb = 0.10</code> → 判定 <strong>optimism</strong>',
+        outputs: ['optimism']
+      },
+      {
+        stage: '階段三：處理第 2 筆提問 "hot"',
+        title: '5. 查詢 "hot" → bsearch 命中 index 2',
+        desc: '讀入 <code>q.word = "hot"</code>，<code>bsearch</code> 往右找到 <code>sample[2]</code>。計算 <code>pa = 0.2 × 0.5 = 0.10</code>，<code>pb = 0.6 × 0.5 = 0.30</code>。因為 <code>pb &gt; pa</code>，輸出 <strong>pessimism</strong>。',
+        activeLines: [20, 21, 22, 23, 25],
+        isSorted: true,
+        sampleData: sortedSample,
+        highlightIdx: 2,
+        queryHtml: '<span class="font-mono font-bold text-indigo-700">q.word = "hot"</span> → 命中 <code>sample[2]</code><br/><code>pa = 0.10</code> &lt; <code>pb = 0.30</code> → 判定 <strong>pessimism</strong>',
+        outputs: ['optimism', 'pessimism']
+      },
+      {
+        stage: '階段三：處理第 3 筆提問 "cold"',
+        title: '6. 查詢 "cold" → bsearch 命中 index 0',
+        desc: '讀入 <code>q.word = "cold"</code>，<code>bsearch</code> 往左找到 <code>sample[0]</code>。計算 <code>pa = 0.2 × 0.5 = 0.10</code>，<code>pb = 0.2 × 0.5 = 0.10</code>。兩者完全相等，輸出 <strong>no way to judge</strong>。',
+        activeLines: [20, 21, 22, 23, 26],
+        isSorted: true,
+        sampleData: sortedSample,
+        highlightIdx: 0,
+        queryHtml: '<span class="font-mono font-bold text-indigo-700">q.word = "cold"</span> → 命中 <code>sample[0]</code><br/><code>pa = 0.10</code> == <code>pb = 0.10</code> → 判定 <strong>no way to judge</strong>',
+        outputs: ['optimism', 'pessimism', 'no way to judge']
+      },
+      {
+        stage: '階段四：程式正常結束',
+        title: '7. 讀到檔案結尾 (EOF)，結束 while 迴圈',
+        desc: '所有提問皆處理完畢，<code>cin &gt;&gt; q.word</code> 讀到 EOF 跳出迴圈，執行 <code>return 0;</code> 圓滿過關！',
+        activeLines: [20, 28],
+        isSorted: true,
+        sampleData: sortedSample,
+        highlightIdx: -1,
+        queryHtml: '已達輸入結尾 (EOF)，全部查詢處理完畢。',
+        outputs: ['optimism', 'pessimism', 'no way to judge']
+      }
+    ];
+
+    let wtIndex = 0;
+    let wtAutoTimer = null;
+
+    function renderCodeBlock() {
+      const container = document.getElementById('code-container');
+      const activeSet = new Set(walkSteps[wtIndex].activeLines);
+
+      container.innerHTML = cppCodeLines.map((line, idx) => {
+        const lineNum = idx + 1;
+        const isActive = activeSet.has(lineNum);
+        const escaped = line
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        return `
+          <div class="code-line flex items-start px-2 py-0.5 rounded ${isActive ? 'bg-indigo-600/35 border-l-4 border-indigo-400 text-white font-semibold' : 'text-slate-300 border-l-4 border-transparent'}">
+            <span class="w-7 shrink-0 text-right pr-3 select-none text-xs ${isActive ? 'text-indigo-300' : 'text-slate-600'}">${lineNum}</span>
+            <pre class="whitespace-pre">${escaped || ' '}</pre>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWalkStep() {
+      const step = walkSteps[wtIndex];
+      document.getElementById('wt-progress-badge').textContent = `步驟 ${wtIndex + 1} / ${walkSteps.length}`;
+      document.getElementById('wt-stage-label').textContent = step.stage;
+      document.getElementById('wt-step-title').textContent = step.title;
+      document.getElementById('wt-step-desc').innerHTML = step.desc;
+
+      document.getElementById('wt-prev-btn').disabled = wtIndex === 0;
+      document.getElementById('wt-next-btn').disabled = wtIndex === walkSteps.length - 1;
+
+      const sortBadge = document.getElementById('mem-sort-status');
+      if (step.sampleData.length === 0) {
+        sortBadge.textContent = '尚未讀入';
+        sortBadge.className = 'text-slate-400 font-bold';
+      } else if (step.isSorted) {
+        sortBadge.textContent = '✓ 已依字典序排好 (qsort 完成)';
+        sortBadge.className = 'text-emerald-600 font-bold';
+      } else {
+        sortBadge.textContent = '⚠ 未排序（原始輸入順序）';
+        sortBadge.className = 'text-amber-600 font-bold';
+      }
+
+      const tbody = document.getElementById('mem-sample-tbody');
+      if (step.sampleData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400 text-xs">陣列目前為空</td></tr>';
+      } else {
+        tbody.innerHTML = step.sampleData.map((item, idx) => {
+          const isHit = idx === step.highlightIdx;
+          return `
+            <tr class="${isHit ? 'bg-indigo-100/90 text-indigo-950 font-bold' : 'text-slate-700'} transition">
+              <td class="py-2 px-3">[${idx}] ${isHit ? '👈' : ''}</td>
+              <td class="py-2 px-3">"${item.word}"</td>
+              <td class="py-2 px-3">${item.prob1.toFixed(1)}</td>
+              <td class="py-2 px-3">${item.prob2.toFixed(1)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('mem-query-content').innerHTML = step.queryHtml;
+
+      const consoleEl = document.getElementById('wt-console-output');
+      if (step.outputs.length === 0) {
+        consoleEl.innerHTML = '<span class="text-slate-600 italic">// 等待程式輸出結果...</span>';
+      } else {
+        consoleEl.innerHTML = step.outputs.map((out, i) => {
+          const isLatest = i === step.outputs.length - 1;
+          return `<div class="${isLatest ? 'text-emerald-300 font-bold' : 'text-emerald-500/80'}">&gt; ${out}</div>`;
+        }).join('');
+      }
+
+      renderCodeBlock();
+    }
+
+    function stopAutoWalk() {
+      if (wtAutoTimer) {
+        clearInterval(wtAutoTimer);
+        wtAutoTimer = null;
+      }
+      const btn = document.getElementById('wt-auto-btn');
+      if (btn) btn.textContent = '▶ 自動演示全流程';
+    }
+
+    function prevWalkStep() {
+      stopAutoWalk();
+      if (wtIndex > 0) {
+        wtIndex--;
+        renderWalkStep();
+      }
+    }
+
+    function nextWalkStep() {
+      if (wtIndex < walkSteps.length - 1) {
+        wtIndex++;
+        renderWalkStep();
+      } else {
+        stopAutoWalk();
+      }
+    }
+
+    function resetWalkStep() {
+      stopAutoWalk();
+      wtIndex = 0;
+      renderWalkStep();
+    }
+
+    function toggleAutoWalk() {
+      if (wtAutoTimer) {
+        stopAutoWalk();
+        return;
+      }
+      if (wtIndex >= walkSteps.length - 1) {
+        wtIndex = 0;
+        renderWalkStep();
+      }
+      document.getElementById('wt-auto-btn').textContent = '⏸ 暫停演示';
+      wtAutoTimer = setInterval(() => {
+        if (wtIndex < walkSteps.length - 1) {
+          wtIndex++;
+          renderWalkStep();
+        } else {
+          stopAutoWalk();
+        }
+      }, 2200);
+    }
+
+    // Keyboard arrow support for Module 3
+    document.addEventListener('keydown', (e) => {
+      if (currentTab === 3) {
+        if (e.key === 'ArrowRight') nextWalkStep();
+        if (e.key === 'ArrowLeft') prevWalkStep();
+      }
+    });
+
+    // Initialize all modules on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateBayes();
+      inspectParam(0);
+      renderBSArray();
+      renderWalkStep();
+    });
+  </script>
+</body>
+</html>

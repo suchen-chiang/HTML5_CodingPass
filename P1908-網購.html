@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P1908 網購 — C/C++ 結構化資料與間接排序互動教學</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .code-font {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tab-btn {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .smooth-card {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes flashHighlight {
+      0% { background-color: #ccfbf1; transform: scale(1.03); }
+      100% { background-color: transparent; transform: scale(1); }
+    }
+    .flash-update {
+      animation: flashHighlight 0.85s ease-out;
+    }
+    .code-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    @keyframes speakingPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .speaking-dot {
+      animation: speakingPulse 1.1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       TOP HEADER, TABS & GLOBAL VOICE CONTROL BAR
+  ====================================================================== -->
+  <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
+      <!-- Row 1: Title & Global Voice Control Bar -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-teal-600 text-white font-mono font-bold text-sm tracking-wider shadow-sm">
+            P1908
+          </span>
+          <div>
+            <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900">
+              P1908 網購 — C/C++ 結構化資料與間接排序互動教學
+            </h1>
+            <p class="text-xs text-slate-500">
+              定點數整數運算 × <span class="font-mono text-teal-700">strtok</span> 字串切割 × <span class="font-mono text-teal-700">map</span> 路由分組 × 索引間接排序
+            </p>
+          </div>
+        </div>
+
+        <!-- Global Voice Control Bar -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-100/90 px-3 py-2 rounded-xl border border-slate-200">
+          <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5 mr-1">
+            <span id="voice-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            語音導覽
+          </span>
+
+          <button onclick="toggleVoiceEnabled()" id="voice-toggle-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white hover:bg-slate-800 transition shadow-sm">
+            <span id="voice-toggle-icon">🔇</span>
+            <span id="voice-toggle-text">開啟語音旁白</span>
+          </button>
+
+          <button onclick="replayCurrentNarration()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-teal-700 border border-teal-200 hover:bg-teal-50 transition">
+            <span>🔊</span>
+            <span>重聽目前解說</span>
+          </button>
+
+          <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 text-xs font-mono">
+            <button onclick="setSpeechRate(0.9)" id="rate-btn-09" class="px-2 py-1 rounded text-slate-600 hover:bg-slate-100 transition">0.9x</button>
+            <button onclick="setSpeechRate(1.0)" id="rate-btn-10" class="px-2 py-1 rounded bg-teal-600 text-white font-bold transition">1.0x</button>
+            <button onclick="setSpeechRate(1.2)" id="rate-btn-12" class="px-2 py-1 rounded text-slate-600 hover:bg-slate-100 transition">1.2x</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Three Module Tabs -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80" aria-label="教學單元切換">
+        <button id="tab-btn-1" onclick="switchTab(1)" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-teal-600 text-white shadow-sm">
+          1. 核心技巧與資料抽象化
+        </button>
+        <button id="tab-btn-2" onclick="switchTab(2)" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/70">
+          2. 間接排序與 cmp 三層規則
+        </button>
+        <button id="tab-btn-3" onclick="switchTab(3)" class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/70">
+          3. 範例測資完整單步模擬器
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =====================================================================
+         UNIT 1: 核心技巧與資料抽象化
+    ====================================================================== -->
+    <section id="tab-1" class="space-y-8">
+      <!-- Card 1: 定點數技巧 -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="space-y-1">
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded">
+              技巧 1｜FIXED-POINT ARITHMETIC
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              定點數技巧：把「小數點一位」轉成整數（角），徹底避開浮點數誤差
+            </h2>
+          </div>
+          <button onclick="speakCard(1)" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition">
+            <span>🔊</span>
+            <span>朗讀此段重點</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Interactive Sample Selector -->
+          <div class="lg:col-span-5 bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-4">
+            <div class="text-sm font-bold text-slate-800">🎛️ 切換範例商品單價與購買數量</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="selectFixedSample(0)" id="fp-btn-0" class="fp-sample-btn px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-teal-600 text-white shadow-sm">
+                #1: 10.5 元
+              </button>
+              <button onclick="selectFixedSample(1)" id="fp-btn-1" class="fp-sample-btn px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
+                #2: 20.1 元
+              </button>
+              <button onclick="selectFixedSample(2)" id="fp-btn-2" class="fp-sample-btn px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
+                #3: 10.7 元
+              </button>
+              <button onclick="selectFixedSample(3)" id="fp-btn-3" class="fp-sample-btn px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
+                #4: 5.9 元
+              </button>
+              <button onclick="selectFixedSample(4)" id="fp-btn-4" class="fp-sample-btn px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">
+                #5: 40.0 元
+              </button>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>模擬購買數量</span>
+                <span id="fp-qty-label" class="font-mono text-teal-700">10 件</span>
+              </div>
+              <input id="fp-qty-slider" type="range" min="1" max="20" value="10" oninput="updateFixedPointView()" class="w-full accent-teal-600 cursor-pointer" />
+            </div>
+
+            <div class="bg-white rounded-lg p-3 border border-slate-200 font-mono text-xs text-slate-700 space-y-1">
+              <div class="text-slate-400">// 讀入格式字串技巧</div>
+              <div class="text-teal-800 font-bold">scanf("%d.%d%*[,\n]", &amp;a, &amp;b);</div>
+              <div class="text-teal-800 font-bold">price[i] = a * 10 + b;</div>
+              <p class="font-sans text-slate-500 pt-1 leading-relaxed">
+                <code>%*[,\n]</code> 會讀取並丟棄數字後方的逗點或換行符號；<code>a*10+b</code> 直接將元角合併為整數。
+              </p>
+            </div>
+          </div>
+
+          <!-- Side-by-Side Comparison -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Traditional Double -->
+            <div class="rounded-xl border-2 border-rose-200 bg-rose-50/50 p-4 space-y-2.5">
+              <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-rose-100 text-rose-800">
+                ❌ 傳統 double 浮點數累加
+              </span>
+              <div class="font-mono text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-rose-100">
+                double sum = 0.0;<br/>
+                for(int i=0; i&lt;<span id="fp-d-qty">10</span>; i++)<br/>
+                &nbsp;&nbsp;sum += <span id="fp-d-price">10.5</span>;
+              </div>
+              <div class="bg-white rounded-lg p-3 border border-rose-200 font-mono text-xs space-y-1.5">
+                <div class="text-slate-500">二進位浮點數實際值：</div>
+                <div id="fp-d-raw" class="text-rose-600 font-bold text-sm break-all">105.00000000000000</div>
+                <div class="border-t border-slate-100 pt-1.5 flex justify-between items-center">
+                  <span class="text-slate-600">無條件捨去 <code>(int)sum</code>：</span>
+                  <span id="fp-d-trunc" class="text-base font-bold text-rose-700">105 元</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fixed-Point Integer -->
+            <div class="rounded-xl border-2 border-teal-300 bg-teal-50/50 p-4 space-y-2.5">
+              <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-teal-100 text-teal-800">
+                ✅ 本題整數定點數（單位：角）
+              </span>
+              <div class="font-mono text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-teal-100">
+                int p = <span id="fp-i-a">10</span>*10 + <span id="fp-i-b">5</span>; // <span id="fp-i-price">105</span> 角<br/>
+                int money = p * <span id="fp-i-qty">10</span>;
+              </div>
+              <div class="bg-white rounded-lg p-3 border border-teal-200 font-mono text-xs space-y-1.5">
+                <div class="text-slate-500">整數精確累計總額：</div>
+                <div id="fp-i-raw" class="text-teal-700 font-bold text-sm">1050 角</div>
+                <div class="border-t border-slate-100 pt-1.5 flex justify-between items-center">
+                  <span class="text-slate-600">整數除法 <code>money / 10</code>：</span>
+                  <span id="fp-i-trunc" class="text-base font-bold text-teal-700">105 元 ✓</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: strtok 切割與 qty 陣列自動升序 -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="space-y-1">
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded">
+              技巧 2｜STRTOK & DIRECT-INDEX ARRAY
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              <code class="font-mono text-teal-700">strtok</code> 逗點切割與 <code class="font-mono text-teal-700">qty[0..4]</code> 陣列自動升序
+            </h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="stepStrtokDemo()" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition">
+              下一步切割 Token
+            </button>
+            <button onclick="resetStrtokDemo()" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+              重置
+            </button>
+            <button onclick="speakCard(2)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition">
+              <span>🔊</span>
+              <span>朗讀此段重點</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="text-sm text-slate-600 leading-relaxed">
+          範例字串：<code class="font-mono font-bold bg-slate-100 px-2 py-0.5 rounded text-slate-900">ID005,N,3,2,1,3,5,4,2</code>。程式先用 <code class="font-mono">strtok</code> 依序切出客戶 ID、包裝選項，略過訂購項目數量 <code>3</code> 後，成對讀取「商品號 <code>obj</code>（減 1 轉為 0-based 索引）」與「數量 <code>q</code>」，直接累加進 <code class="font-mono">order[curOrder].qty[obj]</code>。<strong>輸出時只要由 <code>j = 0</code> 跑到 <code>n - 1</code>，自然就是商品號 1 ~ n 升序！</strong>
+        </p>
+
+        <!-- Token Stream Box -->
+        <div class="bg-slate-900 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>字元陣列 <code class="font-mono text-slate-200">char line[]</code> 切割狀態（逗點被替換為字串結尾 <code class="font-mono text-rose-400">'\0'</code>）</span>
+            <span id="strtok-step-label" class="font-mono text-teal-300 font-bold">步驟 0 / 5</span>
+          </div>
+          <div id="strtok-token-list" class="flex flex-wrap items-center gap-2 font-mono text-sm">
+            <!-- Tokens rendered by JS -->
+          </div>
+          <div id="strtok-narration" class="text-xs sm:text-sm text-slate-200 bg-slate-800 rounded-lg p-3 border border-slate-700">
+            點擊 <strong>「下一步切割 Token」</strong>，觀察 <code>strtok</code> 如何逐段解析並寫入結構的 <code>qty</code> 陣列。
+          </div>
+        </div>
+
+        <!-- Direct-Indexed qty[0..4] -->
+        <div>
+          <div class="text-xs font-bold text-slate-600 mb-2 flex justify-between">
+            <span>結構內部陣列：<code class="font-mono text-teal-700">order[curOrder].qty[0..4]</code>（陣列索引 = 商品號 - 1）</span>
+            <span class="text-teal-700">輸出迴圈：<code>for(int j=0; j&lt;n; j++)</code> 自動升序印出非零項目</span>
+          </div>
+          <div id="strtok-qty-boxes" class="grid grid-cols-5 gap-2.5 sm:gap-4">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: idmap 路由與包裹分組規則 -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div class="space-y-1">
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded">
+              技巧 3｜MAP ROUTING & GROUPING
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">
+              <code class="font-mono text-teal-700">idmap</code> 路由與包裹分組規則：'Y' 單獨開新包 vs 'N' 查詢合併
+            </h2>
+          </div>
+          <button onclick="speakCard(3)" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition">
+            <span>🔊</span>
+            <span>朗讀此段重點</span>
+          </button>
+        </div>
+
+        <!-- 5 Sample Order Buttons -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">點擊依序模擬範例測資的 5 筆訂單路由：</span>
+            <button onclick="resetRouteDemo()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-xs font-semibold transition">
+              清空重置
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="pushSampleOrder(0)" id="route-order-btn-0" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-mono text-xs font-bold shadow-sm transition">
+              訂單1: ID005, Y
+            </button>
+            <button onclick="pushSampleOrder(1)" id="route-order-btn-1" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-mono text-xs font-bold shadow-sm transition">
+              訂單2: ID006, N
+            </button>
+            <button onclick="pushSampleOrder(2)" id="route-order-btn-2" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-mono text-xs font-bold shadow-sm transition">
+              訂單3: ID005, N
+            </button>
+            <button onclick="pushSampleOrder(3)" id="route-order-btn-3" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-mono text-xs font-bold shadow-sm transition">
+              訂單4: ID006, N
+            </button>
+            <button onclick="pushSampleOrder(4)" id="route-order-btn-4" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-mono text-xs font-bold shadow-sm transition">
+              訂單5: ID005, N
+            </button>
+          </div>
+        </div>
+
+        <!-- Routing Visual Result -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 space-y-3">
+            <div id="route-log-box" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed min-h-[112px]">
+              點擊上方 5 筆範例訂單按鈕，觀察 <code>*packing == 'Y'</code> 與 <code>idmap.find(id)</code> 如何決定 <code>curOrder</code> 包裹編號。
+            </div>
+            <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5 font-mono text-xs space-y-1">
+              <div class="text-slate-400">// map&lt;string, int&gt; idmap（僅記錄 'N' 合併包裹索引）</div>
+              <div id="route-idmap-display" class="text-teal-300 font-bold">{ 空空如也 }</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-slate-600">已建立的包裹結構陣列 <code class="font-mono text-slate-900">ORDER order[]</code></span>
+              <span id="route-count-badge" class="font-mono text-xs font-bold bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded">nOrders = 0</span>
+            </div>
+            <div id="route-orders-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 min-h-[130px]">
+              <div class="col-span-full flex items-center justify-center text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl p-5">
+                尚未建立任何包裹，請點擊上方訂單按鈕開始模擬
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         UNIT 2: 間接排序與 cmp 三層規則
+    ====================================================================== -->
+    <section id="tab-2" class="hidden space-y-6">
+      <!-- Header Card -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="inline-block text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded">
+            單元二｜INDIRECT INDEX SORTING
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">
+            間接排序（Index Sorting）與 <code class="font-mono text-teal-700">cmp</code> 三層比較規則
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <code>ORDER</code> 結構包含字串與 20 個整數（約 92 bytes）。程式不直接搬移龐大結構，而是排序輕量的 4-byte 整數陣列 <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-teal-800">int inx[]</code>，既省搬移成本，又保留原始訂購順序！
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="stepIndexSort()" id="is-step-btn" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            單步比較
+          </button>
+          <button onclick="toggleAutoIndexSort()" id="is-auto-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            ▶ 自動播放
+          </button>
+          <button onclick="resetIndexSort()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            重置
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Column Visualization -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left 7 Cols: Upper inx[] -> SVG Arrows -> Lower ORDER order[] -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-800">上下兩層記憶體結構與動態指標連線</h3>
+            <span id="is-badge" class="font-mono text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-lg">
+              初始狀態：inx = [0, 1, 2, 3]
+            </span>
+          </div>
+
+          <div class="py-2 select-none">
+            <!-- Upper Layer: Light int inx[4] -->
+            <div class="text-xs font-bold text-slate-600 mb-2 flex justify-between">
+              <span>上層：輕量索引陣列 <code class="font-mono text-teal-700">int inx[4]</code>（每個僅 4 bytes，qsort 只交換這裡）</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2.5 sm:gap-3">
+              <div id="is-inx-card-0" class="smooth-card rounded-xl border-2 border-slate-300 bg-slate-50 p-3 text-center">
+                <div class="text-[11px] font-mono text-slate-500">inx[0]</div>
+                <div id="is-inx-val-0" class="font-mono text-2xl font-bold text-teal-700 my-0.5">0</div>
+                <div id="is-inx-ptr-0" class="text-[11px] font-mono text-slate-500">→ order[0]</div>
+              </div>
+              <div id="is-inx-card-1" class="smooth-card rounded-xl border-2 border-slate-300 bg-slate-50 p-3 text-center">
+                <div class="text-[11px] font-mono text-slate-500">inx[1]</div>
+                <div id="is-inx-val-1" class="font-mono text-2xl font-bold text-teal-700 my-0.5">1</div>
+                <div id="is-inx-ptr-1" class="text-[11px] font-mono text-slate-500">→ order[1]</div>
+              </div>
+              <div id="is-inx-card-2" class="smooth-card rounded-xl border-2 border-slate-300 bg-slate-50 p-3 text-center">
+                <div class="text-[11px] font-mono text-slate-500">inx[2]</div>
+                <div id="is-inx-val-2" class="font-mono text-2xl font-bold text-teal-700 my-0.5">2</div>
+                <div id="is-inx-ptr-2" class="text-[11px] font-mono text-slate-500">→ order[2]</div>
+              </div>
+              <div id="is-inx-card-3" class="smooth-card rounded-xl border-2 border-slate-300 bg-slate-50 p-3 text-center">
+                <div class="text-[11px] font-mono text-slate-500">inx[3]</div>
+                <div id="is-inx-val-3" class="font-mono text-2xl font-bold text-teal-700 my-0.5">3</div>
+                <div id="is-inx-ptr-3" class="text-[11px] font-mono text-slate-500">→ order[3]</div>
+              </div>
+            </div>
+
+            <!-- Middle Dynamic SVG Arrows -->
+            <div class="w-full h-24 my-1">
+              <svg id="is-svg-canvas" class="w-full h-full overflow-visible" viewBox="0 0 800 96" preserveAspectRatio="none"></svg>
+            </div>
+
+            <!-- Lower Layer: Heavy ORDER order[4] -->
+            <div class="text-xs font-bold text-slate-600 mb-2">
+              下層：龐大結構陣列 <code class="font-mono text-slate-900">ORDER order[4]</code>（包含 ID[10], packing, qty[20]，原地不動）
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+              <!-- order[0] -->
+              <div id="is-ord-card-0" class="smooth-card rounded-xl border-2 border-amber-300 bg-amber-50/70 p-3 space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="font-mono text-[11px] font-bold text-slate-500">order[0]</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white">Y (true)</span>
+                </div>
+                <div class="font-mono font-bold text-base text-slate-900">ID005</div>
+                <div class="text-[11px] text-slate-600">第 1 筆 Y 單獨</div>
+              </div>
+
+              <!-- order[1] -->
+              <div id="is-ord-card-1" class="smooth-card rounded-xl border-2 border-teal-300 bg-teal-50/70 p-3 space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="font-mono text-[11px] font-bold text-slate-500">order[1]</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-600 text-white">N (false)</span>
+                </div>
+                <div class="font-mono font-bold text-base text-slate-900">ID006</div>
+                <div class="text-[11px] text-slate-600">ID006 合併包</div>
+              </div>
+
+              <!-- order[2] -->
+              <div id="is-ord-card-2" class="smooth-card rounded-xl border-2 border-teal-300 bg-teal-50/70 p-3 space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="font-mono text-[11px] font-bold text-slate-500">order[2]</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-600 text-white">N (false)</span>
+                </div>
+                <div class="font-mono font-bold text-base text-slate-900">ID005</div>
+                <div class="text-[11px] text-slate-600">ID005 合併包</div>
+              </div>
+
+              <!-- order[3] -->
+              <div id="is-ord-card-3" class="smooth-card rounded-xl border-2 border-amber-300 bg-amber-50/70 p-3 space-y-1">
+                <div class="flex justify-between items-center">
+                  <span class="font-mono text-[11px] font-bold text-slate-500">order[3]</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500 text-white">Y (true)</span>
+                </div>
+                <div class="font-mono font-bold text-base text-slate-900">ID005</div>
+                <div class="text-[11px] text-slate-600">第 2 筆 Y 單獨</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step Narration Box -->
+          <div id="is-narration-box" class="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs sm:text-sm leading-relaxed">
+            點擊右上角 <strong>「單步比較」</strong>，觀察 <code>qsort</code> 如何透過 <code>cmp</code> 逐一比較並調整上層 <code>inx[]</code> 的指向順序。
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: cmp(a, b) 3-Tier Rules -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-700">cmp(a, b) 三層比較規則</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-0.5 font-mono">int cmp(const void* a, const void* b)</h3>
+            <p class="text-xs text-slate-500 mt-1">取出兩個包裹索引 <code>aa = *(int*)a</code> 與 <code>bb = *(int*)b</code>，依序判斷：</p>
+          </div>
+
+          <!-- Tier 1 -->
+          <div id="cmp-tier-1" class="smooth-card rounded-xl border-2 border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span id="cmp-tier-badge-1" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">第一層：客戶 ID 字典序</span>
+              <span class="font-mono text-[11px] text-slate-500">strcmp</span>
+            </div>
+            <pre class="font-mono text-xs bg-slate-900 text-slate-100 p-2.5 rounded-lg overflow-x-auto">if(res = strcmp(order[aa].ID, order[bb].ID))
+    return res;</pre>
+            <p class="text-xs text-slate-600">若 <code>ID</code> 不同（<code>res != 0</code>），直接回傳比較結果（ID 小者排前）；若相同才往下。</p>
+          </div>
+
+          <!-- Tier 2 -->
+          <div id="cmp-tier-2" class="smooth-card rounded-xl border-2 border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span id="cmp-tier-badge-2" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">第二層：'N' 優先於 'Y'</span>
+              <span class="font-mono text-[11px] text-slate-500">!packing</span>
+            </div>
+            <pre class="font-mono text-xs bg-slate-900 text-slate-100 p-2.5 rounded-lg overflow-x-auto">if(!order[aa].packing) return -1;
+if(!order[bb].packing) return 1;</pre>
+            <p class="text-xs text-slate-600">同客戶時，<code>packing == false</code>（即 <code>'N'</code> 合併包裹）優先排在 <code>'Y'</code> 單獨包裹前面。</p>
+          </div>
+
+          <!-- Tier 3 -->
+          <div id="cmp-tier-3" class="smooth-card rounded-xl border-2 border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span id="cmp-tier-badge-3" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">第三層：原始訂購先後順序</span>
+              <span class="font-mono text-[11px] text-slate-500">aa - bb</span>
+            </div>
+            <pre class="font-mono text-xs bg-slate-900 text-slate-100 p-2.5 rounded-lg overflow-x-auto">return aa - bb;</pre>
+            <p class="text-xs text-slate-600">同客戶且同為 <code>'Y'</code> 時，原始陣列索引 <code>aa</code> 較小者（較早訂購）排在前面。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         UNIT 3: 範例測資完整單步模擬器
+    ====================================================================== -->
+    <section id="tab-3" class="hidden space-y-5">
+      <!-- Top Playback Controls & Progress -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3.5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2 py-0.5 rounded">
+              單元三｜END-TO-END CODE WALKTHROUGH
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
+              範例測資完整單步模擬器（<code class="font-mono text-teal-700">netshop.cpp</code> 逐行追蹤）
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="prevSimStep()" id="sim-prev-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 disabled:opacity-40 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              ← 上一步
+            </button>
+            <button onclick="nextSimStep()" id="sim-next-btn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              下一步 →
+            </button>
+            <button onclick="toggleAutoSim()" id="sim-auto-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              ▶ 自動播放
+            </button>
+            <button onclick="resetSim()" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-semibold transition">
+              重置
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="flex-1 bg-slate-200 h-2 rounded-full overflow-hidden">
+            <div id="sim-progress-bar" class="bg-teal-600 h-full transition-all duration-300" style="width: 10%;"></div>
+          </div>
+          <span id="sim-step-badge" class="font-mono text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-lg shrink-0">
+            步驟 1 / 11
+          </span>
+        </div>
+      </div>
+
+      <!-- Dual-Pane Layout: Left Code, Right Memory & Output -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left Pane: C++ Source Code (5 cols) -->
+        <div class="lg:col-span-5 bg-slate-900 text-slate-100 rounded-2xl shadow-sm border border-slate-800 overflow-hidden flex flex-col">
+          <div class="bg-slate-800 px-4 py-2.5 border-b border-slate-700 flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-teal-300">netshop.cpp</span>
+            <span class="text-[11px] text-slate-400">高亮行＝目前執行位置</span>
+          </div>
+          <div id="sim-code-container" class="code-scroll p-3 font-mono text-[11px] sm:text-xs leading-relaxed overflow-y-auto max-h-[640px]">
+            <!-- Code injected by JS -->
+          </div>
+        </div>
+
+        <!-- Right Pane: Explanation + Memory State + Console (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Step Explanation Card -->
+          <div class="bg-teal-50/80 border-l-4 border-teal-600 rounded-r-2xl p-4 shadow-sm space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="sim-stage-tag" class="text-xs font-bold uppercase tracking-wider text-teal-700">階段一：讀入商品單價</span>
+              <span id="sim-input-tag" class="font-mono text-xs bg-white text-slate-700 px-2 py-0.5 rounded border border-teal-200">輸入：10.5,20.1,10.7,5.9,40.0</span>
+            </div>
+            <h3 id="sim-title" class="text-base sm:text-lg font-bold text-slate-900">1. 將 5 個小數單價轉成整數（角）存入 price[]</h3>
+            <p id="sim-desc" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              透過 <code>scanf("%d.%d%*[,\n]", &a, &b)</code> 與 <code>a*10 + b</code>，將單價轉為定點數整數 <code>105, 201, 107, 59, 400</code>。
+            </p>
+          </div>
+
+          <!-- Memory Row 1: price[] & idmap -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-7 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+              <div class="text-xs font-bold text-slate-700">1️⃣ 單價陣列 <code class="font-mono text-teal-700">price[0..4]</code>（單位：角）</div>
+              <div id="sim-price-grid" class="grid grid-cols-5 gap-1.5 text-center font-mono"></div>
+            </div>
+
+            <div class="sm:col-span-5 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-slate-700">2️⃣ <code class="font-mono text-teal-700">idmap</code> 對照表</span>
+                <span class="text-[11px] text-slate-400">僅存 'N'</span>
+              </div>
+              <div id="sim-idmap-box" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 font-mono text-xs min-h-[58px] flex flex-wrap items-center gap-1.5">
+                <span class="text-slate-400 italic">{ empty }</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Memory Row 2: order[] struct array -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700">3️⃣ 結構陣列 <code class="font-mono text-teal-700">ORDER order[]</code>（ID, packing, qty[0..4]）</span>
+              <span id="sim-norders-tag" class="font-mono text-xs font-bold text-slate-600">nOrders = 0</span>
+            </div>
+            <div id="sim-orders-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3 min-h-[126px]">
+              <div class="col-span-full flex items-center justify-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl py-6">
+                尚未建立任何包裹結構
+              </div>
+            </div>
+          </div>
+
+          <!-- Memory Row 3: inx[] & Terminal Output -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-5 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">4️⃣ 索引陣列 <code class="font-mono text-teal-700">inx[]</code></span>
+                <span id="sim-inx-status" class="text-[11px] font-bold text-slate-400">尚未建立</span>
+              </div>
+              <div id="sim-inx-grid" class="flex items-center gap-2 font-mono min-h-[68px]">
+                <span class="text-xs text-slate-400 italic">等待訂單建立完成...</span>
+              </div>
+            </div>
+
+            <div class="sm:col-span-7 bg-slate-900 text-slate-100 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-400">🖥️ 模擬終端機輸出 (stdout)</span>
+                <span class="text-[11px] font-mono text-slate-400">money / 10</span>
+              </div>
+              <div id="sim-console-box" class="font-mono text-xs sm:text-sm bg-slate-950 rounded-xl p-3 min-h-[78px] border border-slate-800 text-teal-300 space-y-1">
+                <span class="text-slate-600 italic">// 排序完成後開始輸出...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+      <span>CodingPass 結構化資料題庫教學｜P1908 網購（netshop.cpp）</span>
+      <span>提示：開啟頂部「語音旁白」後，單元三自動播放會等該步語音唸完再自動切換下一步</span>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       JAVASCRIPT LOGIC (UI + WEB SPEECH API)
+  ====================================================================== -->
+  <script>
+    /* -------------------------------------------------------------------
+       0. WEB SPEECH API (zh-TW VOICE NARRATION ENGINE)
+    -------------------------------------------------------------------- */
+    let voiceEnabled = false;
+    let speechRate = 1.0;
+    let selectedVoice = null;
+    let currentNarrationText = '';
+
+    function loadPreferredVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return;
+
+      // Priority: zh-TW -> zh-Hant -> any zh
+      selectedVoice =
+        voices.find(v => v.lang.toLowerCase() === 'zh-tw') ||
+        voices.find(v => v.lang.toLowerCase().includes('zh-tw') || v.lang.toLowerCase().includes('hant')) ||
+        voices.find(v => v.lang.toLowerCase().startsWith('zh')) ||
+        null;
+    }
+
+    if ('speechSynthesis' in window) {
+      loadPreferredVoice();
+      window.speechSynthesis.onvoiceschanged = loadPreferredVoice;
+    }
+
+    function cancelSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      const dot = document.getElementById('voice-status-dot');
+      if (dot) {
+        dot.className = voiceEnabled
+          ? 'w-2 h-2 rounded-full bg-teal-500'
+          : 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    }
+
+    function speakText(text, onEndCallback = null) {
+      currentNarrationText = text;
+      if (!voiceEnabled || !('speechSynthesis' in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+
+      cancelSpeech();
+      if (!selectedVoice) loadPreferredVoice();
+
+      const utter = new SpeechSynthesisUtterance(text);
+      if (selectedVoice) {
+        utter.voice = selectedVoice;
+        utter.lang = selectedVoice.lang;
+      } else {
+        utter.lang = 'zh-TW';
+      }
+      utter.rate = speechRate;
+
+      const dot = document.getElementById('voice-status-dot');
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-teal-500 speaking-dot';
+
+      utter.onend = () => {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-teal-500';
+        if (onEndCallback) onEndCallback();
+      };
+      utter.onerror = () => {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-teal-500';
+        if (onEndCallback) onEndCallback();
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleVoiceEnabled() {
+      voiceEnabled = !voiceEnabled;
+      cancelSpeech();
+
+      const btn = document.getElementById('voice-toggle-btn');
+      const icon = document.getElementById('voice-toggle-icon');
+      const text = document.getElementById('voice-toggle-text');
+      const dot = document.getElementById('voice-status-dot');
+
+      if (voiceEnabled) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white hover:bg-teal-700 transition shadow-sm';
+        icon.textContent = '🔊';
+        text.textContent = '語音旁白：開啟中';
+        dot.className = 'w-2 h-2 rounded-full bg-teal-500';
+        replayCurrentNarration();
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white hover:bg-slate-800 transition shadow-sm';
+        icon.textContent = '🔇';
+        text.textContent = '開啟語音旁白';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    }
+
+    function setSpeechRate(rate) {
+      speechRate = rate;
+      const map = { 0.9: 'rate-btn-09', 1.0: 'rate-btn-10', 1.2: 'rate-btn-12' };
+      Object.entries(map).forEach(([r, id]) => {
+        const el = document.getElementById(id);
+        if (parseFloat(r) === rate) {
+          el.className = 'px-2 py-1 rounded bg-teal-600 text-white font-bold transition';
+        } else {
+          el.className = 'px-2 py-1 rounded text-slate-600 hover:bg-slate-100 transition';
+        }
+      });
+      if (voiceEnabled && currentNarrationText) {
+        speakText(currentNarrationText);
+      }
+    }
+
+    function getDefaultTabNarration(tabNum) {
+      if (tabNum === 1) {
+        return '單元一，核心技巧與資料抽象化。這裡介紹三個讓程式碼簡潔又精準的設計：第一，定點數整數運算避開小數誤差；第二，用 strtok 切割逗點並直接存入商品號對應的陣列格子；第三，用 map 追蹤無聲明單獨包裝的合併包裹。';
+      }
+      if (tabNum === 2) {
+        return '單元二，間接排序與 cmp 三層規則。我們不直接搬動龐大的結構陣列，而是對輕量的整數索引陣列 inx 進行排序，依照客戶 ID 字典序、合併包裹優先、以及原始訂購先後順序排列。';
+      }
+      return simSteps[simIdx].speech;
+    }
+
+    function replayCurrentNarration() {
+      if (!voiceEnabled) {
+        toggleVoiceEnabled();
+        return;
+      }
+      const textToSpeak = currentNarrationText || getDefaultTabNarration(activeTab);
+      speakText(textToSpeak);
+    }
+
+    /* -------------------------------------------------------------------
+       1. TAB NAVIGATION
+    -------------------------------------------------------------------- */
+    let activeTab = 1;
+
+    function switchTab(tabNum) {
+      activeTab = tabNum;
+      cancelSpeech();
+      stopAutoIndexSort();
+      stopAutoSim();
+
+      for (let i = 1; i <= 3; i++) {
+        const pane = document.getElementById(`tab-${i}`);
+        const btn = document.getElementById(`tab-btn-${i}`);
+        if (i === tabNum) {
+          pane.classList.remove('hidden');
+          btn.className = 'tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-teal-600 text-white shadow-sm';
+        } else {
+          pane.classList.add('hidden');
+          btn.className = 'tab-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-white/70';
+        }
+      }
+
+      currentNarrationText = getDefaultTabNarration(tabNum);
+      if (voiceEnabled) {
+        speakText(currentNarrationText);
+      }
+      if (tabNum === 2) {
+        drawIndexSortArrows();
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       2. UNIT 1: THREE INTERACTIVE CARDS
+    -------------------------------------------------------------------- */
+    const cardSpeeches = {
+      1: '定點數技巧。因為商品單價固定有一位小數，我們用 scanf 拆開整數部分 a 與小數部分 b，存成 a 乘 10 加 b，把金額全部轉換成整數的角。計算總價後直接除以 10，就能精準達成無條件捨去，完全避開浮點數二進位誤差。',
+      2: 'strtok 切割與 qty 陣列自動升序。透過多次呼叫 strtok 依逗點切開字串，把商品號減一當作陣列索引，直接將購買數量累加進結構的 qty 陣列中。這樣最後輸出時，只要從索引 0 跑到 n 減 1，自然就是商品號由小到大的升序排列。',
+      3: 'idmap 路由與包裹分組規則。當包裝選項為 Y 時，代表客戶聲明單獨包裝，程式無條件開啟一個全新包裹。當包裝選項為 N 時，程式先查詢 idmap 是否已有該客戶的合併包裹；若已存在就直接併入原包裹累加數量，否則才開啟新包裹並登記進 idmap。'
+    };
+
+    function speakCard(cardNum) {
+      currentNarrationText = cardSpeeches[cardNum];
+      if (!voiceEnabled) {
+        toggleVoiceEnabled();
+      } else {
+        speakText(currentNarrationText);
+      }
+    }
+
+    // Card 1(a): Fixed-Point Arithmetic
+    const fpSamples = [
+      { str: '10.5', a: 10, b: 5 },
+      { str: '20.1', a: 20, b: 1 },
+      { str: '10.7', a: 10, b: 7 },
+      { str: '5.9',  a: 5,  b: 9 },
+      { str: '40.0', a: 40, b: 0 }
+    ];
+    let selectedFpIdx = 0;
+
+    function selectFixedSample(idx) {
+      selectedFpIdx = idx;
+      for (let i = 0; i < fpSamples.length; i++) {
+        const btn = document.getElementById(`fp-btn-${i}`);
+        if (i === idx) {
+          btn.className = 'fp-sample-btn px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-teal-600 text-white shadow-sm';
+        } else {
+          btn.className = 'fp-sample-btn px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100';
+        }
+      }
+      updateFixedPointView();
+      const s = fpSamples[idx];
+      const qty = parseInt(document.getElementById('fp-qty-slider').value, 10);
+      const intP = s.a * 10 + s.b;
+      const msg = `單價 ${s.str} 元轉成整數 ${intP} 角，購買 ${qty} 件總共 ${intP * qty} 角，除以 10 無條件捨去為 ${Math.floor((intP * qty) / 10)} 元。`;
+      currentNarrationText = msg;
+      if (voiceEnabled) speakText(msg);
+    }
+
+    function updateFixedPointView() {
+      const s = fpSamples[selectedFpIdx];
+      const qty = parseInt(document.getElementById('fp-qty-slider').value, 10);
+      const floatVal = parseFloat(s.str);
+      const intPrice = s.a * 10 + s.b;
+
+      document.getElementById('fp-qty-label').textContent = `${qty} 件`;
+      document.getElementById('fp-d-qty').textContent = qty;
+      document.getElementById('fp-d-price').textContent = s.str;
+      document.getElementById('fp-i-a').textContent = s.a;
+      document.getElementById('fp-i-b').textContent = s.b;
+      document.getElementById('fp-i-price').textContent = intPrice;
+      document.getElementById('fp-i-qty').textContent = qty;
+
+      let floatSum = 0.0;
+      for (let i = 0; i < qty; i++) floatSum += floatVal;
+      const floatTrunc = Math.floor(floatSum);
+      const totalCents = intPrice * qty;
+      const intTrunc = Math.floor(totalCents / 10);
+
+      document.getElementById('fp-d-raw').textContent = floatSum.toPrecision(16);
+      document.getElementById('fp-d-trunc').textContent = `${floatTrunc} 元 ${floatTrunc < intTrunc ? '⚠️ 誤差少1元' : ''}`;
+      document.getElementById('fp-i-raw').textContent = `${totalCents} 角`;
+      document.getElementById('fp-i-trunc').textContent = `${intTrunc} 元 ✓`;
+    }
+
+    // Card 1(b): strtok & qty[0..4]
+    const strtokTokens = [
+      { text: 'ID005', role: '客戶 ID' },
+      { text: 'N',     role: '包裝選項' },
+      { text: '3',     role: '項目數(略過)' },
+      { text: '2',     role: '商品號 #2' },
+      { text: '1',     role: '數量 +1' },
+      { text: '3',     role: '商品號 #3' },
+      { text: '5',     role: '數量 +5' },
+      { text: '4',     role: '商品號 #4' },
+      { text: '2',     role: '數量 +2' }
+    ];
+
+    const strtokSteps = [
+      {
+        active: [],
+        qty: [0, 0, 0, 0, 0],
+        flashIdx: -1,
+        label: '步驟 0 / 5',
+        html: '點擊 <strong>「下一步切割 Token」</strong>，觀察 <code>strtok</code> 如何逐段解析並寫入結構的 <code>qty</code> 陣列。',
+        speech: '準備切割範例字串 ID005, N, 3, 2, 1, 3, 5, 4, 2。'
+      },
+      {
+        active: [0, 1],
+        qty: [0, 0, 0, 0, 0],
+        flashIdx: -1,
+        label: '步驟 1 / 5',
+        html: '切出客戶 ID <strong>"ID005"</strong> 與包裝選項 <strong>"N"</strong>，透過 <code>idmap</code> 取得合併包裹編號 <code>curOrder</code>。',
+        speech: '第一步，切出客戶 ID005 與包裝選項 N，確認此筆訂單要放入合併包裹中。'
+      },
+      {
+        active: [2],
+        qty: [0, 0, 0, 0, 0],
+        flashIdx: -1,
+        label: '步驟 2 / 5',
+        html: '呼叫 <code>strtok(NULL, ",")</code> 略過訂購項目數量 <strong>"3"</strong>，因為後面的 <code>while(token)</code> 會自動切到結尾為止。',
+        speech: '第二步，略過訂購項目數量 3，直接準備成對讀取商品號與數量。'
+      },
+      {
+        active: [3, 4],
+        qty: [0, 1, 0, 0, 0],
+        flashIdx: 1,
+        label: '步驟 3 / 5',
+        html: '讀出商品號 <code>obj = 2 - 1 = 1</code>、數量 <code>q = 1</code>，執行 <strong><code>qty[1] += 1</code></strong>。',
+        speech: '第三步，讀出商品 2 號、數量 1，將索引減一後累加進 qty 1。'
+      },
+      {
+        active: [5, 6],
+        qty: [0, 1, 5, 0, 0],
+        flashIdx: 2,
+        label: '步驟 4 / 5',
+        html: '讀出商品號 <code>obj = 3 - 1 = 2</code>、數量 <code>q = 5</code>，執行 <strong><code>qty[2] += 5</code></strong>。',
+        speech: '第四步，讀出商品 3 號、數量 5，累加進 qty 2。'
+      },
+      {
+        active: [7, 8],
+        qty: [0, 1, 5, 2, 0],
+        flashIdx: 3,
+        label: '步驟 5 / 5',
+        html: '讀出商品號 <code>obj = 4 - 1 = 3</code>、數量 <code>q = 2</code>，執行 <strong><code>qty[3] += 2</code></strong>。整行解析完畢，輸出時直接跑 <code>j = 0..4</code> 自動升序！',
+        speech: '第五步，讀出商品 4 號、數量 2，累加進 qty 3。整行切割完畢，輸出時從索引 0 跑到 4 自然就是升序。'
+      }
+    ];
+
+    let strtokIdx = 0;
+
+    function renderStrtokDemo() {
+      const s = strtokSteps[strtokIdx];
+      document.getElementById('strtok-step-label').textContent = s.label;
+      document.getElementById('strtok-narration').innerHTML = s.html;
+
+      document.getElementById('strtok-token-list').innerHTML = strtokTokens.map((t, idx) => {
+        const isOn = s.active.includes(idx);
+        return `
+          <div class="flex items-center gap-1.5">
+            <div class="px-2.5 py-1.5 rounded-lg border transition ${isOn ? 'bg-teal-600 border-teal-300 text-white font-bold scale-105 shadow' : 'bg-slate-800 border-slate-700 text-slate-300'}">
+              <div>${t.text}</div>
+              <div class="text-[10px] ${isOn ? 'text-teal-100' : 'text-slate-500'}">${t.role}</div>
+            </div>
+            ${idx < strtokTokens.length - 1 ? '<span class="text-rose-400 font-bold text-xs">\\0</span>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('strtok-qty-boxes').innerHTML = s.qty.map((val, idx) => {
+        const isFlash = idx === s.flashIdx;
+        return `
+          <div class="rounded-xl border-2 p-2.5 text-center transition ${isFlash ? 'border-teal-500 bg-teal-50 flash-update' : val > 0 ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-slate-50'}">
+            <div class="text-[11px] font-mono text-slate-500">qty[${idx}]</div>
+            <div class="text-xs font-bold text-slate-700">商品 #${idx + 1}</div>
+            <div class="font-mono text-xl font-bold mt-1 ${val > 0 ? 'text-teal-700' : 'text-slate-400'}">${val}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function stepStrtokDemo() {
+      strtokIdx = (strtokIdx + 1) % strtokSteps.length;
+      renderStrtokDemo();
+      const s = strtokSteps[strtokIdx];
+      currentNarrationText = s.speech;
+      if (voiceEnabled) speakText(s.speech);
+    }
+
+    function resetStrtokDemo() {
+      strtokIdx = 0;
+      renderStrtokDemo();
+    }
+
+    // Card 1(c): idmap Routing Demo (5 Sample Orders)
+    const sampleRouteOrders = [
+      { id: 'ID005', pack: 'Y', summary: '商品1×5, 商品2×1' },
+      { id: 'ID006', pack: 'N', summary: '商品1×5, 商品2×3, 商品3×1' },
+      { id: 'ID005', pack: 'N', summary: '商品2×1, 商品3×5, 商品4×2' },
+      { id: 'ID006', pack: 'N', summary: '商品2×5, 商品3×1, 商品4×6' },
+      { id: 'ID005', pack: 'N', summary: '商品2×7, 商品4×3' }
+    ];
+
+    let routeBuckets = [];
+    let routeMap = {};
+    let routeHighlightIdx = -1;
+
+    function pushSampleOrder(sampleIdx) {
+      const item = sampleRouteOrders[sampleIdx];
+      let curOrder;
+      let htmlMsg = '';
+      let speechMsg = '';
+
+      if (item.pack === 'Y') {
+        curOrder = routeBuckets.length;
+        routeBuckets.push({ id: item.id, packing: true, orders: 1 });
+        htmlMsg = `<strong class="text-amber-700">訂單 ${sampleIdx + 1} (${item.id}, Y)：</strong>命中 <code>if(*packing == 'Y')</code>！無條件開啟新包裹 <code>order[${curOrder}]</code>，不寫入 <code>idmap</code>。`;
+        speechMsg = `訂單 ${sampleIdx + 1}，客戶 ${item.id} 選擇 Y 單獨包裝，直接開啟新包裹 order ${curOrder}，不登記進 idmap。`;
+      } else if (routeMap[item.id] !== undefined) {
+        curOrder = routeMap[item.id];
+        routeBuckets[curOrder].orders += 1;
+        htmlMsg = `<strong class="text-teal-700">訂單 ${sampleIdx + 1} (${item.id}, N)：</strong>命中 <code>idmap.find("${item.id}")</code>！查得索引 <strong>${curOrder}</strong>，直接併入 <code>order[${curOrder}]</code> 累加數量。`;
+        speechMsg = `訂單 ${sampleIdx + 1}，客戶 ${item.id} 選擇 N，在 idmap 中找到已存在的索引 ${curOrder}，直接合併進 order ${curOrder}。`;
+      } else {
+        curOrder = routeBuckets.length;
+        routeBuckets.push({ id: item.id, packing: false, orders: 1 });
+        routeMap[item.id] = curOrder;
+        htmlMsg = `<strong class="text-teal-700">訂單 ${sampleIdx + 1} (${item.id}, N)：</strong><code>idmap</code> 查無此人，開啟新合併包裹 <code>order[${curOrder}]</code>，並登記 <code>idmap["${item.id}"] = ${curOrder}</code>。`;
+        speechMsg = `訂單 ${sampleIdx + 1}，客戶 ${item.id} 首次出現 N 訂單，開啟新包裹 order ${curOrder}，並登記進 idmap。`;
+      }
+
+      routeHighlightIdx = curOrder;
+      document.getElementById('route-log-box').innerHTML = `<div class="flash-update">${htmlMsg}</div>`;
+      renderRouteBuckets();
+
+      currentNarrationText = speechMsg;
+      if (voiceEnabled) speakText(speechMsg);
+    }
+
+    function renderRouteBuckets() {
+      const keys = Object.keys(routeMap);
+      document.getElementById('route-idmap-display').textContent = keys.length === 0
+        ? '{ 空空如也 }'
+        : '{ ' + keys.map(k => `"${k}": ${routeMap[k]}`).join(', ') + ' }';
+
+      document.getElementById('route-count-badge').textContent = `nOrders = ${routeBuckets.length}`;
+      const grid = document.getElementById('route-orders-grid');
+      if (routeBuckets.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full flex items-center justify-center text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl p-5">
+            尚未建立任何包裹，請點擊上方訂單按鈕開始模擬
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = routeBuckets.map((b, idx) => {
+        const isHit = idx === routeHighlightIdx;
+        return `
+          <div class="rounded-xl border-2 p-3 transition ${isHit ? 'ring-2 ring-teal-500 flash-update' : ''} ${b.packing ? 'border-amber-300 bg-amber-50/70' : 'border-teal-300 bg-teal-50/70'}">
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-xs font-bold text-slate-500">order[${idx}]</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${b.packing ? 'bg-amber-500' : 'bg-teal-600'}">
+                ${b.packing ? 'Y 單獨' : 'N 合併'}
+              </span>
+            </div>
+            <div class="font-mono font-bold text-base text-slate-900 mt-1">${b.id}</div>
+            <div class="text-xs text-slate-600 mt-0.5">已合併訂單：<strong>${b.orders} 筆</strong></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetRouteDemo() {
+      routeBuckets = [];
+      routeMap = {};
+      routeHighlightIdx = -1;
+      document.getElementById('route-log-box').innerHTML =
+        '點擊上方 5 筆範例訂單按鈕，觀察 <code>*packing == \'Y\'</code> 與 <code>idmap.find(id)</code> 如何決定 <code>curOrder</code> 包裹編號。';
+      renderRouteBuckets();
+    }
+
+    /* -------------------------------------------------------------------
+       3. UNIT 2: INDEX SORTING & CMP 3-TIER RULES
+    -------------------------------------------------------------------- */
+    const indexSortFrames = [
+      {
+        inx: [0, 1, 2, 3],
+        pair: null,
+        tier: 0,
+        badge: '初始狀態：inx = [0, 1, 2, 3]',
+        html: '建立輕量索引陣列 <code>inx = [0, 1, 2, 3]</code>，分別指向下層 4 個結構包裹。準備呼叫 <code>qsort</code>。',
+        speech: '初始狀態，索引陣列 inx 為 0、1、2、3，分別指向下層四個固定不動的結構包裹。'
+      },
+      {
+        inx: [0, 2, 1, 3],
+        pair: [1, 2],
+        tier: 1,
+        badge: '比較 1：inx[1] vs inx[2] → 觸發規則 1（ID 字典序）',
+        html: '比較 <code>order[1] (ID006)</code> 與 <code>order[2] (ID005)</code>。觸發<strong>第一層規則</strong>：<code>"ID005" &lt; "ID006"</code>，因此 <strong class="text-teal-300">交換 inx[1] 與 inx[2]</strong>，<code>inx</code> 變為 <code>[0, 2, 1, 3]</code>。',
+        speech: '比對 order 1 的 ID006 與 order 2 的 ID005。觸發第一層規則，因為 ID005 字典序較小，交換索引位置。'
+      },
+      {
+        inx: [2, 0, 1, 3],
+        pair: [0, 1],
+        tier: 2,
+        badge: '比較 2：inx[0] vs inx[1] → 觸發規則 2（N 優先於 Y）',
+        html: '比較 <code>order[0] (ID005, Y)</code> 與 <code>order[2] (ID005, N)</code>。第一層 ID 相同，進入<strong>第二層規則</strong>：<code>!order[2].packing</code> 成立（N 合併包裹優先），回傳 <code>1</code>，<strong class="text-teal-300">交換 inx[0] 與 inx[1]</strong>！',
+        speech: '比對 order 0 的 ID005 單獨包裝與 order 2 的 ID005 合併包裝。第一層 ID 相同，觸發第二層規則，合併包裹 N 優先於 Y，交換索引。'
+      },
+      {
+        inx: [2, 0, 3, 1],
+        pair: [2, 3],
+        tier: 1,
+        badge: '比較 3：inx[2] vs inx[3] → 觸發規則 1（ID 字典序）',
+        html: '比較 <code>order[1] (ID006)</code> 與 <code>order[3] (ID005)</code>。觸發<strong>第一層規則</strong>：<code>"ID005" &lt; "ID006"</code>，<strong class="text-teal-300">交換 inx[2] 與 inx[3]</strong>，<code>inx</code> 變為 <code>[2, 0, 3, 1]</code>。',
+        speech: '比對 order 1 的 ID006 與 order 3 的 ID005。觸發第一層規則，ID005 排在 ID006 前面，交換索引。'
+      },
+      {
+        inx: [2, 0, 3, 1],
+        pair: [1, 2],
+        tier: 3,
+        badge: '比較 4：inx[1] vs inx[2] → 觸發規則 3（保留訂購順序）',
+        html: '比較 <code>order[0] (ID005, Y)</code> 與 <code>order[3] (ID005, Y)</code>。前兩層皆平手，進入<strong>第三層規則</strong>：<code>return aa - bb</code>（<code>0 - 3 = -3 &lt; 0</code>），先訂購的 <code>order[0]</code> 維持在 <code>order[3]</code> 前面，<strong>不交換</strong>！',
+        speech: '比對 order 0 與 order 3，兩者都是 ID005 的 Y 單獨包裝。前兩層條件平手，觸發第三層規則 aa 減 bb，保留先訂購的 order 0 在前面，不交換。'
+      },
+      {
+        inx: [2, 0, 3, 1],
+        pair: null,
+        tier: 0,
+        badge: '✓ 排序完成！最終索引順序 [2, 0, 3, 1]',
+        html: '間接排序完成！最終輸出順序為：<code>order[2] (ID005, N)</code> → <code>order[0] (ID005, Y第1筆)</code> → <code>order[3] (ID005, Y第2筆)</code> → <code>order[1] (ID006, N)</code>。下層結構陣列全程零搬移！',
+        speech: '排序完成！最終索引順序為 2、0、3、1，下層龐大的結構陣列全程沒有搬動任何記憶體。'
+      }
+    ];
+
+    let isFrameIdx = 0;
+    let isTimer = null;
+
+    function drawIndexSortArrows() {
+      const svg = document.getElementById('is-svg-canvas');
+      if (!svg) return;
+      const frame = indexSortFrames[isFrameIdx];
+      // 4 columns in viewBox 0..800 -> centers at 100, 300, 500, 700
+      const centers = [100, 300, 500, 700];
+      let paths = '';
+
+      frame.inx.forEach((targetIdx, inxPos) => {
+        const x1 = centers[inxPos];
+        const y1 = 8;
+        const x2 = centers[targetIdx];
+        const y2 = 88;
+        const isActive = frame.pair && frame.pair.includes(inxPos);
+        const color = isActive ? '#d97706' : '#0d9488';
+        const marker = isActive ? 'url(#arrow-amber)' : 'url(#arrow-teal)';
+        const width = isActive ? '3.5' : '2.5';
+
+        paths += `<path d="M ${x1} ${y1} C ${x1} 48, ${x2} 48, ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${width}" marker-end="${marker}" />`;
+      });
+
+      svg.innerHTML = `
+        <defs>
+          <marker id="arrow-teal" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#0d9488" />
+          </marker>
+          <marker id="arrow-amber" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#d97706" />
+          </marker>
+        </defs>
+        ${paths}
+      `;
+    }
+
+    function renderIndexSortView() {
+      const frame = indexSortFrames[isFrameIdx];
+      document.getElementById('is-badge').textContent = frame.badge;
+      document.getElementById('is-narration-box').innerHTML = frame.html;
+
+      for (let i = 0; i < 4; i++) {
+        const target = frame.inx[i];
+        const card = document.getElementById(`is-inx-card-${i}`);
+        const isComp = frame.pair && frame.pair.includes(i);
+        document.getElementById(`is-inx-val-${i}`).textContent = target;
+        document.getElementById(`is-inx-ptr-${i}`).textContent = `→ order[${target}]`;
+
+        card.className = isComp
+          ? 'smooth-card rounded-xl border-2 border-amber-500 bg-amber-50 p-3 text-center shadow-md scale-105'
+          : 'smooth-card rounded-xl border-2 border-slate-300 bg-slate-50 p-3 text-center';
+      }
+
+      const activeTargets = frame.pair ? frame.pair.map(p => frame.inx[p]) : [];
+      for (let j = 0; j < 4; j++) {
+        const ordCard = document.getElementById(`is-ord-card-${j}`);
+        if (activeTargets.includes(j)) {
+          ordCard.classList.add('ring-4', 'ring-amber-300');
+        } else {
+          ordCard.classList.remove('ring-4', 'ring-amber-300');
+        }
+      }
+
+      for (let t = 1; t <= 3; t++) {
+        const tierCard = document.getElementById(`cmp-tier-${t}`);
+        const tierBadge = document.getElementById(`cmp-tier-badge-${t}`);
+        if (frame.tier === t) {
+          tierCard.className = 'smooth-card rounded-xl border-2 border-teal-600 bg-teal-50/80 p-3.5 space-y-1.5 shadow-md';
+          tierBadge.className = 'text-xs font-bold px-2 py-0.5 rounded bg-teal-600 text-white';
+        } else {
+          tierCard.className = 'smooth-card rounded-xl border-2 border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5';
+          tierBadge.className = 'text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800';
+        }
+      }
+
+      drawIndexSortArrows();
+    }
+
+    function stopAutoIndexSort() {
+      if (isTimer) {
+        clearTimeout(isTimer);
+        isTimer = null;
+      }
+      const btn = document.getElementById('is-auto-btn');
+      if (btn) btn.textContent = '▶ 自動播放';
+    }
+
+    function advanceIndexSortAuto() {
+      if (!isTimer) return;
+      if (isFrameIdx < indexSortFrames.length - 1) {
+        isFrameIdx++;
+        renderIndexSortView();
+        const frame = indexSortFrames[isFrameIdx];
+        currentNarrationText = frame.speech;
+        if (voiceEnabled) {
+          speakText(frame.speech, () => {
+            if (isTimer) isTimer = setTimeout(advanceIndexSortAuto, 500);
+          });
+        } else {
+          isTimer = setTimeout(advanceIndexSortAuto, 1900);
+        }
+      } else {
+        stopAutoIndexSort();
+      }
+    }
+
+    function stepIndexSort() {
+      stopAutoIndexSort();
+      if (isFrameIdx < indexSortFrames.length - 1) {
+        isFrameIdx++;
+        renderIndexSortView();
+        const frame = indexSortFrames[isFrameIdx];
+        currentNarrationText = frame.speech;
+        if (voiceEnabled) speakText(frame.speech);
+      }
+    }
+
+    function resetIndexSort() {
+      stopAutoIndexSort();
+      cancelSpeech();
+      isFrameIdx = 0;
+      renderIndexSortView();
+    }
+
+    function toggleAutoIndexSort() {
+      if (isTimer) {
+        stopAutoIndexSort();
+        cancelSpeech();
+        return;
+      }
+      if (isFrameIdx >= indexSortFrames.length - 1) {
+        isFrameIdx = 0;
+        renderIndexSortView();
+      }
+      document.getElementById('is-auto-btn').textContent = '⏸ 暫停播放';
+      isTimer = true;
+      const frame = indexSortFrames[isFrameIdx];
+      currentNarrationText = frame.speech;
+      if (voiceEnabled) {
+        speakText(frame.speech, () => {
+          if (isTimer) isTimer = setTimeout(advanceIndexSortAuto, 500);
+        });
+      } else {
+        isTimer = setTimeout(advanceIndexSortAuto, 1700);
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       4. UNIT 3: COMPLETE SAMPLE WALKTHROUGH SIMULATOR
+    -------------------------------------------------------------------- */
+    const exactCppLines = [
+      '// P1908-網購',
+      '// netshop.cpp',
+      '#include <iostream>',
+      '#include <cstring>',
+      '#include <string>',
+      '#include <map>',
+      '',
+      'using namespace std;',
+      '',
+      'struct ORDER{',
+      '    char ID[10];',
+      '    bool packing;',
+      '    int qty[20];',
+      '};',
+      '',
+      'ORDER order[1000];',
+      'int inx[1000];',
+      'int nOrders;',
+      '',
+      'map<string, int> idmap;',
+      'int price[10];',
+      '',
+      'int cmp(const void* a, const void* b)',
+      '{',
+      '    int aa = *(int *) a;',
+      '    int bb = *(int *) b;',
+      '    int res;',
+      '    if(res = strcmp(order[aa].ID, order[bb].ID)) return res;',
+      '    if(!order[aa].packing) return -1;',
+      '    if(!order[bb].packing) return 1;',
+      '    return aa - bb;',
+      '}',
+      '',
+      'int main()',
+      '{',
+      '    int t, n, m;',
+      '',
+      '    cin >> t;',
+      '',
+      '    while(t--){',
+      '        cin >> n;',
+      '        for(int i=0; i<n; i++){',
+      '            int a, b;',
+      '            scanf("%d.%d%*[,\\n]", &a, &b);',
+      '            price[i] = a*10 + b;',
+      '        }',
+      '        char line[256];',
+      '        cin.getline(line, 256);',
+      '        m=atoi(line);',
+      '        memset(order, 0, sizeof(ORDER)*m);',
+      '        idmap.clear();',
+      '        nOrders = 0;',
+      '        for(int i=0; i<m; i++){',
+      '            cin.getline(line, 256);',
+      '            char *id=strtok(line, ",");',
+      '            char *packing=strtok(NULL, ",");',
+      '            int curOrder;',
+      '            if(*packing==\'Y\'){',
+      '                curOrder = nOrders++;',
+      '                order[curOrder].packing = true;',
+      '                strcpy(order[curOrder].ID, id);',
+      '            }',
+      '            else if(idmap.find(id)!=idmap.end())',
+      '                curOrder = idmap[id];',
+      '            else{',
+      '                curOrder = nOrders++;',
+      '                idmap[id] = curOrder;',
+      '                strcpy(order[curOrder].ID, id);',
+      '            }',
+      '            int obj, q;',
+      '            char* token=strtok(NULL, ",");      // skip the item no term',
+      '            token=strtok(NULL, ",");',
+      '            while(token){',
+      '                obj = atoi(token); obj--;',
+      '                token = strtok(NULL, ",");',
+      '                q = atoi(token);',
+      '                order[curOrder].qty[obj] += q;',
+      '                token = strtok(NULL, ",");',
+      '            }',
+      '        }',
+      '        for(int i=0; i<nOrders; i++) inx[i]=i;',
+      '        qsort(inx, nOrders, sizeof(int), cmp);',
+      '        for(int i=0; i<nOrders; i++){',
+      '            cout << order[inx[i]].ID;',
+      '            int money=0;',
+      '            for(int j=0; j<n; j++)',
+      '                money += order[inx[i]].qty[j] * price[j];',
+      '            cout << " " << money / 10;',
+      '            for(int j=0; j<n; j++)',
+      '                if(order[inx[i]].qty[j])',
+      '                    cout << " " << j+1 << " " << order[inx[i]].qty[j];',
+      '            cout << endl;',
+      '        }',
+      '        if(t) cout << endl;',
+      '    }',
+      '    return 0;',
+      '}'
+    ];
+
+    const simSteps = [
+      {
+        stage: '階段一：讀入商品單價與轉定點數',
+        inputTag: '輸入：n=5, 10.5,20.1,10.7,5.9,40.0',
+        title: '1. 讀入 5 個單價並轉成整數（角）存入 price[]',
+        desc: '執行 <code>scanf("%d.%d%*[,\n]", &a, &b)</code> 讀取 5 個商品單價，透過 <code>a*10 + b</code> 存入 <code>price[0..4] = [105, 201, 107, 59, 400]</code>，完全消除浮點數誤差。',
+        speech: '第一步，讀入五個商品單價，透過 a 乘 10 加 b 轉成定點數整數，存入 price 陣列，分別為 105、201、107、59 與 400 角。',
+        lines: [41, 42, 43, 44, 45, 46],
+        prices: [105, 201, 107, 59, 400],
+        idmap: {},
+        orders: [],
+        activeOrderIdx: -1,
+        inx: [],
+        inxStatus: '尚未建立',
+        outputs: []
+      },
+      {
+        stage: '階段一：讀取訂單筆數與清空結構',
+        inputTag: '輸入：m = 5',
+        title: '2. 用 getline + atoi 讀入訂單數 m = 5，初始化記憶體',
+        desc: '因為前一行 <code>%*[,\n]</code> 已經吃掉單價列尾端的換行符號，所以直接用 <code>cin.getline(line, 256)</code> 與 <code>m = atoi(line)</code> 讀入 <code>m = 5</code>，並用 <code>memset</code> 與 <code>idmap.clear()</code> 清空資料。',
+        speech: '第二步，用 getline 與 atoi 讀入訂單數量 m 等於 5，接著清空 order 陣列與 idmap 查詢表。',
+        lines: [47, 48, 49, 50, 51, 52],
+        prices: [105, 201, 107, 59, 400],
+        idmap: {},
+        orders: [],
+        activeOrderIdx: -1,
+        inx: [],
+        inxStatus: '尚未建立',
+        outputs: []
+      },
+      {
+        stage: '階段二：解析第 1 筆訂單',
+        inputTag: '訂單 1：ID005,Y,2,2,1,1,5',
+        title: '3. ID005 選擇 Y 單獨包裝 → 開啟新包裹 order[0]',
+        desc: '<code>*packing == \'Y\'</code> 成立，直接建立 <code>order[0]</code>（<code>packing = true</code>），填入商品 2 數量 1、商品 1 數量 5（陣列自動依商品號排好），不寫入 <code>idmap</code>。',
+        speech: '第三步，處理第一筆訂單 ID005，因為包裝選項為 Y，直接開啟新包裹 order 0，寫入商品 1 數量 5 與商品 2 數量 1。',
+        lines: [54, 55, 56, 58, 59, 60, 61, 73, 77],
+        prices: [105, 201, 107, 59, 400],
+        idmap: {},
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] }
+        ],
+        activeOrderIdx: 0,
+        inx: [],
+        inxStatus: '尚未建立',
+        outputs: []
+      },
+      {
+        stage: '階段二：解析第 2 筆訂單',
+        inputTag: '訂單 2：ID006,N,3,3,1,1,5,2,3',
+        title: '4. ID006 首次出現 N 訂單 → 建立 order[1] 並登記 idmap',
+        desc: '<code>packing</code> 為 <code>\'N\'</code> 且 <code>idmap</code> 查無 <code>"ID006"</code>，建立合併包裹 <code>order[1]</code> 並登記 <code>idmap["ID006"] = 1</code>，累加商品 1(5)、商品 2(3)、商品 3(1)。',
+        speech: '第四步，處理第二筆訂單 ID006，包裝選項為 N 且首次出現，開啟合併包裹 order 1，並登記進 idmap。',
+        lines: [65, 66, 67, 68, 77],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 3, 1, 0, 0] }
+        ],
+        activeOrderIdx: 1,
+        inx: [],
+        inxStatus: '尚未建立',
+        outputs: []
+      },
+      {
+        stage: '階段二：解析第 3 筆訂單',
+        inputTag: '訂單 3：ID005,N,3,2,1,3,5,4,2',
+        title: '5. ID005 首次出現 N 訂單 → 建立 order[2] 並登記 idmap',
+        desc: '雖然之前有 <code>order[0] (ID005, Y)</code>，但因為那筆是單獨包裝，<code>idmap</code> 裡沒有 <code>"ID005"</code>。因此開啟合併包裹 <code>order[2]</code> 並登記 <code>idmap["ID005"] = 2</code>。',
+        speech: '第五步，處理第三筆訂單 ID005 的 N 訂單。因為之前的 order 0 是單獨包裝，所以這裡為 ID005 開啟合併專用包裹 order 2。',
+        lines: [65, 66, 67, 68, 77],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1, ID005: 2 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 3, 1, 0, 0] },
+          { id: 'ID005', packing: false, qty: [0, 1, 5, 2, 0] }
+        ],
+        activeOrderIdx: 2,
+        inx: [],
+        inxStatus: '尚未建立',
+        outputs: []
+      },
+      {
+        stage: '階段二：解析第 4 筆訂單',
+        inputTag: '訂單 4：ID006,N,3,3,1,2,5,4,6',
+        title: '6. ID006 再次出現 N 訂單 → 命中 idmap 合併進 order[1]',
+        desc: '<code>idmap.find("ID006")</code> 命中！取出 <code>curOrder = 1</code>，將商品 3 (+1)、商品 2 (+5)、商品 4 (+6) 直接累加進 <code>order[1]</code>。',
+        speech: '第六步，ID006 再次出現 N 訂單，在 idmap 中找到索引 1，將商品數量直接合併進 order 1。',
+        lines: [63, 64, 73, 77],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1, ID005: 2 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 8, 2, 6, 0] },
+          { id: 'ID005', packing: false, qty: [0, 1, 5, 2, 0] }
+        ],
+        activeOrderIdx: 1,
+        inx: [],
+        inxStatus: '尚未建立',
+        outputs: []
+      },
+      {
+        stage: '階段二：解析第 5 筆訂單',
+        inputTag: '訂單 5：ID005,N,2,2,7,4,3',
+        title: '7. ID005 再次出現 N 訂單 → 命中 idmap 合併進 order[2]',
+        desc: '<code>idmap.find("ID005")</code> 命中索引 <code>2</code>，將商品 2 (+7)、商品 4 (+3) 累加進 <code>order[2]</code>，數量變為 <code>[0, 8, 5, 5, 0]</code>。共建立 <code>nOrders = 3</code> 個包裹。',
+        speech: '第七步，ID005 再次出現 N 訂單，命中索引 2，把商品數量合併進 order 2。五筆訂單全部處理完畢，共三個包裹。',
+        lines: [63, 64, 73, 77],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1, ID005: 2 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 8, 2, 6, 0] },
+          { id: 'ID005', packing: false, qty: [0, 8, 5, 5, 0] }
+        ],
+        activeOrderIdx: 2,
+        inx: [],
+        inxStatus: '尚未建立',
+        outputs: []
+      },
+      {
+        stage: '階段三：初始化索引並執行 qsort 間接排序',
+        inputTag: 'qsort(inx, 3, sizeof(int), cmp)',
+        title: '8. 建立索引陣列 inx[] 並呼叫 qsort 排序',
+        desc: '先初始化 <code>inx = [0, 1, 2]</code>，再呼叫 <code>qsort</code> 依照 <code>cmp</code> 規則排序（ID 升序、同 ID 時 N 優先於 Y），索引重排為 <strong><code>[2, 0, 1]</code></strong>！',
+        speech: '第八步，建立索引陣列 inx 為 0、1、2，呼叫 qsort 進行間接排序，排序後索引變為 2、0、1。',
+        lines: [28, 29, 30, 81, 82],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1, ID005: 2 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 8, 2, 6, 0] },
+          { id: 'ID005', packing: false, qty: [0, 8, 5, 5, 0] }
+        ],
+        activeOrderIdx: -1,
+        inx: [2, 0, 1],
+        inxStatus: '✓ 已排序 [2, 0, 1]',
+        outputs: []
+      },
+      {
+        stage: '階段四：計算金額並輸出第 1 個包裹',
+        inputTag: '輸出 order[inx[0]] → order[2]',
+        title: '9. 輸出 ID005 的 N 合併包裹（總價 243 元）',
+        desc: '計算 <code>money = 8×201 + 5×107 + 5×59 = 2438</code> 角，<code>money / 10 = 243</code> 元。依商品號 1~5 升序輸出非零項目：<code>ID005 243 2 8 3 5 4 5</code>。',
+        speech: '第九步，依排序後第一個索引 order 2 計算金額，總計 2438 角，無條件捨去後輸出 ID005，243 元，以及商品 2、3、4 的數量。',
+        lines: [83, 84, 85, 86, 87, 88, 89, 90, 91, 92],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1, ID005: 2 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 8, 2, 6, 0] },
+          { id: 'ID005', packing: false, qty: [0, 8, 5, 5, 0] }
+        ],
+        activeOrderIdx: 2,
+        inx: [2, 0, 1],
+        inxStatus: '處理 inx[0] = 2',
+        outputs: ['ID005 243 2 8 3 5 4 5']
+      },
+      {
+        stage: '階段四：計算金額並輸出第 2 個包裹',
+        inputTag: '輸出 order[inx[1]] → order[0]',
+        title: '10. 輸出 ID005 的 Y 單獨包裹（總價 72 元）',
+        desc: '計算 <code>money = 5×105 + 1×201 = 726</code> 角，<code>726 / 10 = 72</code> 元。輸出：<code>ID005 72 1 5 2 1</code>。',
+        speech: '第十步，處理第二個索引 order 0，計算總價 726 角，無條件捨去後輸出 ID005，72 元，商品 1 數量 5、商品 2 數量 1。',
+        lines: [83, 84, 85, 86, 87, 88, 89, 90, 91, 92],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1, ID005: 2 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 8, 2, 6, 0] },
+          { id: 'ID005', packing: false, qty: [0, 8, 5, 5, 0] }
+        ],
+        activeOrderIdx: 0,
+        inx: [2, 0, 1],
+        inxStatus: '處理 inx[1] = 0',
+        outputs: [
+          'ID005 243 2 8 3 5 4 5',
+          'ID005 72 1 5 2 1'
+        ]
+      },
+      {
+        stage: '階段四：計算金額並輸出第 3 個包裹',
+        inputTag: '輸出 order[inx[2]] → order[1]',
+        title: '11. 輸出 ID006 的 N 合併包裹（總價 270 元），程式完成！',
+        desc: '計算 <code>money = 5×105 + 8×201 + 2×107 + 6×59 = 2701</code> 角，<code>2701 / 10 = 270</code> 元。輸出：<code>ID006 270 1 5 2 8 3 2 4 6</code>，執行結束！',
+        speech: '第十一步，處理最後一個索引 order 1，總價 2701 角，無條件捨去為 270 元，輸出 ID006 的完整商品明細，程式圓滿執行完畢。',
+        lines: [83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 96],
+        prices: [105, 201, 107, 59, 400],
+        idmap: { ID006: 1, ID005: 2 },
+        orders: [
+          { id: 'ID005', packing: true, qty: [5, 1, 0, 0, 0] },
+          { id: 'ID006', packing: false, qty: [5, 8, 2, 6, 0] },
+          { id: 'ID005', packing: false, qty: [0, 8, 5, 5, 0] }
+        ],
+        activeOrderIdx: 1,
+        inx: [2, 0, 1],
+        inxStatus: '處理 inx[2] = 1',
+        outputs: [
+          'ID005 243 2 8 3 5 4 5',
+          'ID005 72 1 5 2 1',
+          'ID006 270 1 5 2 8 3 2 4 6'
+        ]
+      }
+    ];
+
+    let simIdx = 0;
+    let simAutoActive = false;
+    let simAutoTimeout = null;
+
+    function renderSimCode() {
+      const container = document.getElementById('sim-code-container');
+      const activeSet = new Set(simSteps[simIdx].lines);
+
+      container.innerHTML = exactCppLines.map((line, idx) => {
+        const lineNum = idx + 1;
+        const isActive = activeSet.has(lineNum);
+        const escaped = line
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        return `
+          <div id="sim-code-line-${lineNum}" class="flex items-start px-2 py-0.5 rounded transition ${isActive ? 'bg-teal-600/35 border-l-4 border-teal-400 text-white font-semibold' : 'text-slate-300 border-l-4 border-transparent'}">
+            <span class="w-6 shrink-0 text-right pr-2.5 select-none text-[11px] ${isActive ? 'text-teal-300' : 'text-slate-600'}">${lineNum}</span>
+            <pre class="whitespace-pre">${escaped || ' '}</pre>
+          </div>
+        `;
+      }).join('');
+
+      const firstLine = simSteps[simIdx].lines[0];
+      if (firstLine) {
+        const targetEl = document.getElementById(`sim-code-line-${firstLine}`);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+    function renderSimStep() {
+      const s = simSteps[simIdx];
+      const total = simSteps.length;
+      const pct = Math.round(((simIdx + 1) / total) * 100);
+
+      document.getElementById('sim-progress-bar').style.width = `${pct}%`;
+      document.getElementById('sim-step-badge').textContent = `步驟 ${simIdx + 1} / ${total}`;
+      document.getElementById('sim-stage-tag').textContent = s.stage;
+      document.getElementById('sim-input-tag').textContent = s.inputTag;
+      document.getElementById('sim-title').textContent = s.title;
+      document.getElementById('sim-desc').innerHTML = s.desc;
+
+      document.getElementById('sim-prev-btn').disabled = simIdx === 0;
+      document.getElementById('sim-next-btn').disabled = simIdx === total - 1;
+
+      // 1. price[]
+      document.getElementById('sim-price-grid').innerHTML = s.prices.map((p, idx) => `
+        <div class="rounded-lg bg-slate-50 border border-slate-200 p-1.5">
+          <div class="text-[10px] text-slate-400">price[${idx}]</div>
+          <div class="text-xs sm:text-sm font-bold text-teal-700">${p}</div>
+          <div class="text-[10px] text-slate-500">(${(p / 10).toFixed(1)})</div>
+        </div>
+      `).join('');
+
+      // 2. idmap
+      const idmapBox = document.getElementById('sim-idmap-box');
+      const keys = Object.keys(s.idmap);
+      idmapBox.innerHTML = keys.length === 0
+        ? '<span class="text-slate-400 italic">{ empty }</span>'
+        : keys.map(k => `<span class="px-2 py-1 rounded-md bg-teal-100 text-teal-900 border border-teal-300 font-bold">"${k}" → ${s.idmap[k]}</span>`).join('');
+
+      // 3. order[]
+      document.getElementById('sim-norders-tag').textContent = `nOrders = ${s.orders.length}`;
+      const ordersContainer = document.getElementById('sim-orders-container');
+      if (s.orders.length === 0) {
+        ordersContainer.innerHTML = `
+          <div class="col-span-full flex items-center justify-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl py-6">
+            尚未建立任何包裹結構
+          </div>`;
+      } else {
+        ordersContainer.innerHTML = s.orders.map((ord, idx) => {
+          const isHit = idx === s.activeOrderIdx;
+          const isY = ord.packing;
+          return `
+            <div class="rounded-xl border-2 p-3 transition ${isHit ? 'ring-2 ring-teal-500 flash-update' : ''} ${isY ? 'border-amber-300 bg-amber-50/70' : 'border-teal-300 bg-teal-50/70'}">
+              <div class="flex justify-between items-center">
+                <span class="font-mono text-xs font-bold text-slate-500">order[${idx}]</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white ${isY ? 'bg-amber-500' : 'bg-teal-600'}">
+                  ${isY ? 'Y 單獨' : 'N 合併'}
+                </span>
+              </div>
+              <div class="font-mono font-bold text-base text-slate-900 mt-0.5">${ord.id}</div>
+              <div class="mt-2 grid grid-cols-5 gap-1 text-center font-mono text-[11px]">
+                ${ord.qty.map((q, qIdx) => `
+                  <div class="rounded py-0.5 ${q > 0 ? 'bg-white font-bold text-slate-800 border border-slate-200' : 'text-slate-400'}">
+                    <div class="text-[9px] text-slate-400">#${qIdx + 1}</div>
+                    <div>${q}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 4. inx[]
+      document.getElementById('sim-inx-status').textContent = s.inxStatus;
+      const inxGrid = document.getElementById('sim-inx-grid');
+      inxGrid.innerHTML = s.inx.length === 0
+        ? '<span class="text-xs text-slate-400 italic">等待訂單建立完成...</span>'
+        : s.inx.map((val, idx) => `
+            <div class="flex-1 rounded-xl bg-teal-50 border border-teal-200 p-2 text-center">
+              <div class="text-[10px] text-slate-500">inx[${idx}]</div>
+              <div class="text-base font-bold text-teal-700">${val}</div>
+            </div>
+          `).join('');
+
+      // 5. Console output
+      const consoleBox = document.getElementById('sim-console-box');
+      consoleBox.innerHTML = s.outputs.length === 0
+        ? '<span class="text-slate-600 italic">// 排序完成後開始輸出...</span>'
+        : s.outputs.map((line, idx) => {
+            const isLatest = idx === s.outputs.length - 1;
+            return `<div class="${isLatest ? 'text-teal-300 font-bold' : 'text-teal-500/80'}">&gt; ${line}</div>`;
+          }).join('');
+
+      renderSimCode();
+    }
+
+    function stopAutoSim() {
+      simAutoActive = false;
+      if (simAutoTimeout) {
+        clearTimeout(simAutoTimeout);
+        simAutoTimeout = null;
+      }
+      const btn = document.getElementById('sim-auto-btn');
+      if (btn) btn.textContent = '▶ 自動播放';
+    }
+
+    function runAutoSimCycle() {
+      if (!simAutoActive) return;
+      const s = simSteps[simIdx];
+      currentNarrationText = s.speech;
+
+      const scheduleNext = () => {
+        if (!simAutoActive) return;
+        if (simIdx < simSteps.length - 1) {
+          simAutoTimeout = setTimeout(() => {
+            if (!simAutoActive) return;
+            simIdx++;
+            renderSimStep();
+            runAutoSimCycle();
+          }, voiceEnabled ? 600 : 2100);
+        } else {
+          stopAutoSim();
+        }
+      };
+
+      if (voiceEnabled) {
+        // Wait for speechSynthesis utterance onend before advancing to next step
+        speakText(s.speech, scheduleNext);
+      } else {
+        scheduleNext();
+      }
+    }
+
+    function prevSimStep() {
+      stopAutoSim();
+      if (simIdx > 0) {
+        simIdx--;
+        renderSimStep();
+        const s = simSteps[simIdx];
+        currentNarrationText = s.speech;
+        if (voiceEnabled) speakText(s.speech);
+      }
+    }
+
+    function nextSimStep() {
+      stopAutoSim();
+      if (simIdx < simSteps.length - 1) {
+        simIdx++;
+        renderSimStep();
+        const s = simSteps[simIdx];
+        currentNarrationText = s.speech;
+        if (voiceEnabled) speakText(s.speech);
+      }
+    }
+
+    function resetSim() {
+      stopAutoSim();
+      cancelSpeech();
+      simIdx = 0;
+      renderSimStep();
+      currentNarrationText = simSteps[0].speech;
+    }
+
+    function toggleAutoSim() {
+      if (simAutoActive) {
+        stopAutoSim();
+        cancelSpeech();
+        return;
+      }
+      if (simIdx >= simSteps.length - 1) {
+        simIdx = 0;
+        renderSimStep();
+      }
+      simAutoActive = true;
+      document.getElementById('sim-auto-btn').textContent = '⏸ 暫停播放';
+      runAutoSimCycle();
+    }
+
+    // Keyboard arrow shortcuts for Unit 3
+    document.addEventListener('keydown', (e) => {
+      if (activeTab === 3) {
+        if (e.key === 'ArrowRight') nextSimStep();
+        if (e.key === 'ArrowLeft') prevSimStep();
+      }
+    });
+
+    // Initialize all views on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateFixedPointView();
+      renderStrtokDemo();
+      renderRouteBuckets();
+      renderIndexSortView();
+      renderSimStep();
+      currentNarrationText = getDefaultTabNarration(1);
+    });
+  </script>
+</body>
+</html>
